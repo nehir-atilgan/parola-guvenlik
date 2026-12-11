@@ -6,13 +6,14 @@ from app.veri.repolar import oneri_repo
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
-# Sitenin modülleri; ilerleyen haftalarda her biri kendi uç noktasına kavuşacak.
+# Sitenin modülleri (ana sayfadaki kartlar). "giris": True olanlar için hesap gerekir.
 MODULLER = [
-    {"kod": "analiz", "ad": "Parola Gücü Analizi", "aciklama": "Parolanızın ne kadar güçlü olduğunu ölçün.", "sayfa": "analiz.html"},
-    {"kod": "sizinti", "ad": "Sızıntı Kontrolü", "aciklama": "Parolanız bilinen veri sızıntılarında var mı?"},
-    {"kod": "rehber", "ad": "Farkındalık Rehberi", "aciklama": "Güçlü parola, 2FA, oltalama ve daha fazlası.", "sayfa": "rehber.html"},
-    {"kod": "quiz", "ad": "Farkındalık Quizi", "aciklama": "10 soruda bilginizi test edin.", "sayfa": "quiz.html"},
-    {"kod": "rapor", "ad": "Kişisel Skor ve Rapor", "aciklama": "Güvenlik durumunuzu tek sayfada görün."},
+    {"kod": "analiz", "ad": "Parola Gücü Analizi", "aciklama": "Parolanızın ne kadar güçlü olduğunu ölçün.", "sayfa": "analiz.html", "giris": False},
+    {"kod": "sizinti", "ad": "Sızıntı Kontrolü", "aciklama": "Parolanız bilinen veri sızıntılarında var mı?", "sayfa": "sizinti.html", "giris": False},
+    {"kod": "rehber", "ad": "Farkındalık Rehberi", "aciklama": "Güçlü parola, 2FA, oltalama ve daha fazlası.", "sayfa": "rehber.html", "giris": False},
+    {"kod": "quiz", "ad": "Farkındalık Quizi", "aciklama": "10 soruda bilginizi test edin.", "sayfa": "quiz.html", "giris": True},
+    {"kod": "oneri", "ad": "Kişisel Öneriler", "aciklama": "Alışkanlıklarınıza göre yapay zekâ destekli öneriler.", "sayfa": "oneri.html", "giris": True},
+    {"kod": "rapor", "ad": "Güvenlik Skoru ve Rapor", "aciklama": "Güvenlik durumunuzu tek sayfada görün, raporu indirin.", "sayfa": "rapor.html", "giris": True},
 ]
 
 

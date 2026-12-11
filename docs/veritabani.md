@@ -107,7 +107,7 @@ con.commit()
 
 ## Örnek (sentetik) veri — KVKK uyumu
 
-`flask --app run ornek-veri` komutu 10 kullanıcı (2 demo hesabı + 8 test kullanıcısı), 24 analiz, 108 analiz–öneri eşleşmesi ve 8 quiz sonucu üretir.
+`flask --app run ornek-veri` komutu 10 kullanıcı (2 demo hesabı + 8 test kullanıcısı), 26 analiz (son 5 aya yayılmış, sızıntı durumlarıyla), 109 analiz–öneri eşleşmesi, 11 quiz sonucu (demo kullanıcının 2'si gerçek deneme akışıyla), 5 alışkanlık kaydı ve demo kullanıcı için 15 günlük skor geçmişi üretir.
 
 - Adlar "Test Kullanıcı N" şeklindedir; e-postalar `@ornek.test` alan adındadır. `.test` alan adı internette ayrılmıştır ve gerçek posta alamaz.
 - Analiz kayıtları gerçek parolalardan değil, rastgele üretilmiş ölçümlerden oluşur.
@@ -118,3 +118,48 @@ con.commit()
 
 - **DDL** (Data Definition Language), yapıyı tanımlar: `CREATE TABLE`, `CREATE INDEX`, `ALTER`, `DROP`. Migration 001 baştan sona DDL'dir.
 - **DML** (Data Manipulation Language), veriyi işler: `INSERT`, `SELECT`, `UPDATE`, `DELETE`. Migration 002 ve repo fonksiyonlarının hepsi DML'dir.
+
+
+## Hafta 9–11 şema değişiklikleri
+
+Eski migration dosyaları **hiç değiştirilmedi**; her değişiklik yeni bir dosyadır.
+
+| Migration | Hafta | DDL | Neden |
+|---|---|---|---|
+| `007_sizinti_kontrolu.sql` | 9 | `ALTER TABLE analiz_kaydi ADD COLUMN sizinti_durumu … CHECK (… IN ('yapilmadi','temiz','sizmis','hata'))`, `UPDATE` ile eski kayıtların durumu, `ix_analiz_sizinti (kullanici_id, sizinti_durumu)` | `sizinti_sayisi = 0` "temiz" ile "kontrol edilmedi"yi ayıramıyordu |
+| `008_kisisel_oneri.sql` | 10 | `aliskanlik` (**1-1**: PK = FK), `kisisel_oneri`, `kisisel_oneri_madde` (N-N ara tablo), `ai_gunluk`; 3 yeni katalog önerisi | Yapay zekâ bileşeni ve şeffaflık |
+| `009_guvenlik_skoru.sql` | 11 | `skor_gecmisi` + `UNIQUE (kullanici_id, gun)` + bileşen sütunlarında `CHECK (0–100)` + `gun` biçim `GLOB` kısıtı | Günlük skor trendi |
+
+### Dikkat çeken kısıtlar
+
+| Kısıt | Nerede | Ne sağlar |
+|---|---|---|
+| `kullanici_id INTEGER PRIMARY KEY REFERENCES kullanici(id)` | `aliskanlik` | Kullanıcı başına en fazla bir satır (1-1) |
+| `CHECK ((kaynak = 'yapay_zeka') = (model IS NOT NULL))` | `kisisel_oneri` | Yapay zekâ kaydında model adı zorunlu, kural kaydında yasak |
+| `katalog_id REFERENCES oneri(id) ON DELETE RESTRICT` | `kisisel_oneri_madde` | Yapay zekâ katalog dışında öneri uyduramaz; kullanımdaki öneri silinemez |
+| `UNIQUE (oneri_id, oncelik)` | `kisisel_oneri_madde` | Aynı öncelik iki maddeye verilemez |
+| `UNIQUE (kullanici_id, gun)` | `skor_gecmisi` | Günde bir skor; `ON CONFLICT DO UPDATE` ile güncellenir |
+| `ON DELETE CASCADE` | tüm yeni tablolar | Kullanıcı silinince alışkanlık, öneri, günlük ve skor kayıtları da silinir (KVKK: unutulma hakkı) |
+
+### UPSERT örneği (alışkanlık kaydı)
+
+```sql
+INSERT INTO aliskanlik (kullanici_id, iki_faktor, parola_yoneticisi, tekrar_kullanim, sizintida_degistirir, parola_paylasir)
+VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT (kullanici_id) DO UPDATE SET
+    iki_faktor = excluded.iki_faktor, …, guncelleme_tarihi = datetime('now');
+```
+
+Satır yoksa eklenir, varsa güncellenir. `excluded`, eklenmeye çalışılan (çakışan) satırın değerleridir. Önce `SELECT` yapıp sonra `INSERT`/`UPDATE` seçmeye göre tek komuttur ve iki istek aynı anda gelse bile ikinci satır oluşamaz.
+
+### Yeni CRUD repoları
+
+| Repo | Create | Read | Update | Delete |
+|---|---|---|---|---|
+| `aliskanlik_repo` | `kaydet` (UPSERT) | `getir` | `kaydet` | `sil` |
+| `kisisel_oneri_repo` | `kaydet` (öneri + maddeler tek işlemde), `gunluk_yaz` | `son_oneri`, `maddeler`, `gunluk_listele`, `son_bir_saatteki_cagri_sayisi` | – | (CASCADE) |
+| `skor_repo` | `gunluk_kaydet` (UPSERT) | `gecmis`, `onceki` | `gunluk_kaydet` | (CASCADE) |
+| `analiz_repo` (ek) | – | `son_kontrol_edilenler`, `ozet_istatistik`, `seviye_dagilimi`, `aylik_trend` | `sizinti_guncelle` | – |
+| `quiz_repo` (ek) | – | `konu_basarisi`, `son_puanlar`, `ozet` | – | – |
+
+Toplulaştırma sorgularının açıklaması: [farkindalik_raporu.md](farkindalik_raporu.md)

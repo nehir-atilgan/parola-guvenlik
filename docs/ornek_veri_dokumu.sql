@@ -1,8 +1,37 @@
--- Örnek veriyle dolu veritabanının SQL dökümü (flask --app run ornek-veri ile üretildi).
--- Tüm veriler sentetiktir; gerçek kişi verisi içermez (KVKK).
--- sifre_hash sütunları scrypt + tuz ile hash'lenmiş değerlerdir; düz parola yoktur.
-
+-- =====================================================================
+-- Örnek (sentetik) veriyle dolu veritabanının dökümü — v1.0.0
+-- Üretim: flask --app run ornek-veri  (tohum = 42, KVKK uyumlu: gerçek kişi verisi yok)
+-- Tarihler dökümün alındığı güne göredir. Yeniden yüklemek için:
+--   python -c "import sqlite3; c=sqlite3.connect('yeni.db'); c.executescript(open('ornek_veri_dokumu.sql', encoding='utf-8').read())"
+-- Not: sifre_hash değerleri scrypt özetidir; parolalar bu dosyadan elde edilemez.
+-- =====================================================================
 BEGIN TRANSACTION;
+CREATE TABLE ai_gunluk (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    kullanici_id  INTEGER REFERENCES kullanici(id) ON DELETE CASCADE,
+    amac          TEXT    NOT NULL,                           -- ör. 'kisisel_oneri'
+    model         TEXT    NOT NULL,
+    istem         TEXT    NOT NULL,                           -- gönderilen istemin kendisi
+    yanit         TEXT,                                       -- ham yanıt (en fazla 4000 karakter)
+    durum         TEXT    NOT NULL CHECK (durum IN ('basarili', 'gecersiz_cikti', 'hata', 'atlandi')),
+    hata          TEXT,
+    sure_ms       INTEGER NOT NULL DEFAULT 0 CHECK (sure_ms >= 0),
+    tarih         TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE aliskanlik (
+    kullanici_id          INTEGER PRIMARY KEY REFERENCES kullanici(id) ON DELETE CASCADE,
+    iki_faktor            TEXT    NOT NULL CHECK (iki_faktor IN ('hepsi', 'bazilari', 'hicbiri')),
+    parola_yoneticisi     INTEGER NOT NULL CHECK (parola_yoneticisi IN (0, 1)),
+    tekrar_kullanim       TEXT    NOT NULL CHECK (tekrar_kullanim IN ('hic', 'bazen', 'sik')),
+    sizintida_degistirir  INTEGER NOT NULL CHECK (sizintida_degistirir IN (0, 1)),
+    parola_paylasir       INTEGER NOT NULL CHECK (parola_paylasir IN (0, 1)),
+    guncelleme_tarihi     TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+INSERT INTO "aliskanlik" VALUES(1,'hicbiri',1,'hic',1,1,'2026-12-10 21:53:32');
+INSERT INTO "aliskanlik" VALUES(4,'hepsi',0,'sik',0,0,'2026-12-10 21:53:32');
+INSERT INTO "aliskanlik" VALUES(7,'hepsi',0,'hic',1,1,'2026-12-10 21:53:32');
+INSERT INTO "aliskanlik" VALUES(8,'hicbiri',0,'hic',0,0,'2026-12-10 21:53:33');
+INSERT INTO "aliskanlik" VALUES(9,'hepsi',0,'sik',0,1,'2026-12-10 21:53:33');
 CREATE TABLE analiz_kaydi (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     kullanici_id    INTEGER NOT NULL
@@ -17,31 +46,34 @@ CREATE TABLE analiz_kaydi (
     sizinti_sayisi  INTEGER NOT NULL DEFAULT 0 CHECK (sizinti_sayisi >= 0),
     analiz_tarihi   TEXT    NOT NULL DEFAULT (datetime('now'))
 , entropi_bit INTEGER NOT NULL DEFAULT 0
-    CHECK (entropi_bit >= 0));
-INSERT INTO "analiz_kaydi" VALUES(1,1,6,56,'orta',1,1,1,1,52125,'2026-11-05 20:22:47',39);
-INSERT INTO "analiz_kaydi" VALUES(2,1,12,64,'orta',1,1,0,0,0,'2026-11-05 20:22:47',68);
-INSERT INTO "analiz_kaydi" VALUES(3,1,10,56,'orta',0,1,1,0,0,'2026-11-05 20:22:47',52);
-INSERT INTO "analiz_kaydi" VALUES(4,1,7,60,'orta',1,1,1,1,0,'2026-11-05 20:22:47',46);
-INSERT INTO "analiz_kaydi" VALUES(5,2,8,48,'orta',0,1,1,0,0,'2026-11-05 20:22:47',41);
-INSERT INTO "analiz_kaydi" VALUES(6,2,11,68,'orta',0,1,1,1,0,'2026-11-05 20:22:47',67);
-INSERT INTO "analiz_kaydi" VALUES(7,2,7,44,'orta',0,0,1,1,0,'2026-11-05 20:22:47',38);
-INSERT INTO "analiz_kaydi" VALUES(8,2,10,64,'orta',1,1,1,0,0,'2026-11-05 20:22:47',60);
-INSERT INTO "analiz_kaydi" VALUES(9,3,10,56,'orta',1,1,0,0,0,'2026-11-05 20:22:47',57);
-INSERT INTO "analiz_kaydi" VALUES(10,3,6,56,'orta',1,1,1,1,0,'2026-11-05 20:22:47',39);
-INSERT INTO "analiz_kaydi" VALUES(11,4,17,84,'guclu',0,0,1,1,0,'2026-11-05 20:22:47',92);
-INSERT INTO "analiz_kaydi" VALUES(12,4,13,76,'guclu',0,1,1,1,0,'2026-11-05 20:22:47',79);
-INSERT INTO "analiz_kaydi" VALUES(13,4,9,68,'orta',1,1,1,1,0,'2026-11-05 20:22:47',59);
-INSERT INTO "analiz_kaydi" VALUES(14,4,10,64,'orta',0,1,1,1,0,'2026-11-05 20:22:47',61);
-INSERT INTO "analiz_kaydi" VALUES(15,5,8,48,'orta',0,1,1,0,0,'2026-11-05 20:22:47',41);
-INSERT INTO "analiz_kaydi" VALUES(16,6,5,36,'zayif',0,0,1,1,0,'2026-11-05 20:22:47',27);
-INSERT INTO "analiz_kaydi" VALUES(17,6,14,80,'guclu',0,1,1,1,0,'2026-11-05 20:22:47',86);
-INSERT INTO "analiz_kaydi" VALUES(18,6,10,64,'orta',1,0,1,1,0,'2026-11-05 20:22:47',61);
-INSERT INTO "analiz_kaydi" VALUES(19,6,15,84,'guclu',1,1,1,0,0,'2026-11-05 20:22:47',89);
-INSERT INTO "analiz_kaydi" VALUES(20,7,12,64,'orta',0,0,1,1,0,'2026-11-05 20:22:47',65);
-INSERT INTO "analiz_kaydi" VALUES(21,8,9,52,'orta',0,0,1,1,159015,'2026-11-05 20:22:47',49);
-INSERT INTO "analiz_kaydi" VALUES(22,8,11,44,'orta',0,0,0,0,0,'2026-11-05 20:22:47',0);
-INSERT INTO "analiz_kaydi" VALUES(23,9,12,80,'guclu',1,1,1,1,0,'2026-11-05 20:22:48',79);
-INSERT INTO "analiz_kaydi" VALUES(24,10,7,52,'orta',0,1,1,1,0,'2026-11-05 20:22:48',43);
+    CHECK (entropi_bit >= 0), sizinti_durumu TEXT NOT NULL DEFAULT 'yapilmadi'
+    CHECK (sizinti_durumu IN ('yapilmadi', 'temiz', 'sizmis', 'hata')));
+INSERT INTO "analiz_kaydi" VALUES(1,1,6,56,'orta',1,1,1,1,52125,'2026-10-15 21:53:32',39,'sizmis');
+INSERT INTO "analiz_kaydi" VALUES(2,1,19,92,'guclu',1,0,1,0,0,'2026-09-14 21:53:32',98,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(3,1,13,76,'guclu',1,0,1,1,0,'2026-09-13 21:53:32',79,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(4,1,13,60,'orta',0,0,1,0,0,'2026-07-22 21:53:32',43,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(5,2,7,44,'orta',0,0,1,1,0,'2026-09-11 21:53:32',38,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(6,2,11,52,'orta',0,0,0,1,0,'2026-10-09 21:53:32',55,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(7,2,10,56,'orta',1,1,0,0,0,'2026-11-26 21:53:32',57,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(8,3,17,84,'guclu',1,1,0,0,0,'2026-08-05 21:53:32',97,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(9,3,17,84,'guclu',0,0,1,1,0,'2026-07-26 21:53:32',92,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(10,3,13,76,'guclu',0,1,1,1,0,'2026-11-05 21:53:32',79,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(11,4,9,52,'orta',0,0,1,1,100040,'2026-07-28 21:53:32',49,'sizmis');
+INSERT INTO "analiz_kaydi" VALUES(12,5,8,56,'orta',1,1,1,0,0,'2026-10-26 21:53:32',48,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(13,5,8,40,'orta',0,1,0,0,0,'2026-07-25 21:53:32',38,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(14,5,5,52,'orta',1,1,1,1,0,'2026-10-10 21:53:32',33,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(15,6,9,68,'orta',1,1,1,1,0,'2026-08-24 21:53:32',59,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(16,7,14,72,'guclu',1,0,1,0,0,'2026-10-08 21:53:32',72,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(17,7,12,80,'guclu',1,1,1,1,0,'2026-11-25 21:53:32',79,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(18,8,11,60,'orta',1,0,0,1,0,'2026-08-11 21:53:33',65,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(19,8,18,100,'guclu',1,1,1,1,0,'2026-11-27 21:53:33',118,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(20,8,8,48,'orta',1,0,0,1,0,'2026-11-05 21:53:33',47,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(21,8,18,96,'guclu',1,1,0,1,0,'2026-07-23 21:53:33',115,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(22,9,18,100,'guclu',1,1,1,1,0,'2026-09-02 21:53:33',118,'temiz');
+INSERT INTO "analiz_kaydi" VALUES(23,9,13,60,'orta',0,0,1,0,0,'2026-07-21 21:53:33',43,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(24,10,6,48,'orta',1,1,0,1,0,'2026-11-23 21:53:33',38,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(25,10,7,44,'orta',0,1,1,0,0,'2026-08-25 21:53:33',36,'yapilmadi');
+INSERT INTO "analiz_kaydi" VALUES(26,10,15,76,'guclu',0,1,0,1,0,'2026-09-25 21:53:33',88,'temiz');
 CREATE TABLE analiz_oneri (
     analiz_id    INTEGER NOT NULL REFERENCES analiz_kaydi(id) ON DELETE CASCADE,
     oneri_id     INTEGER NOT NULL REFERENCES oneri(id)        ON DELETE RESTRICT, -- kullanımdaki öneri silinemez
@@ -55,108 +87,127 @@ INSERT INTO "analiz_oneri" VALUES(1,2,3,NULL);
 INSERT INTO "analiz_oneri" VALUES(1,9,4,NULL);
 INSERT INTO "analiz_oneri" VALUES(1,8,5,NULL);
 INSERT INTO "analiz_oneri" VALUES(2,5,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(2,4,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(2,2,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(2,9,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(2,8,5,NULL);
-INSERT INTO "analiz_oneri" VALUES(3,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(3,5,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(3,3,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(3,2,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(3,9,5,NULL);
-INSERT INTO "analiz_oneri" VALUES(4,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(4,2,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(4,9,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(4,8,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(2,9,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(2,8,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(3,2,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(3,9,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(3,8,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(4,5,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(4,3,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(4,2,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(4,9,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(4,8,5,NULL);
 INSERT INTO "analiz_oneri" VALUES(5,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(5,5,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(5,3,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(5,2,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(5,9,5,NULL);
+INSERT INTO "analiz_oneri" VALUES(5,3,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(5,2,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(5,9,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(5,8,5,NULL);
 INSERT INTO "analiz_oneri" VALUES(6,1,1,NULL);
 INSERT INTO "analiz_oneri" VALUES(6,3,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(6,2,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(6,9,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(6,8,5,NULL);
+INSERT INTO "analiz_oneri" VALUES(6,4,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(6,2,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(6,9,5,NULL);
 INSERT INTO "analiz_oneri" VALUES(7,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(7,3,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(7,2,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(7,9,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(7,8,5,NULL);
-INSERT INTO "analiz_oneri" VALUES(8,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(8,5,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(8,2,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(8,9,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(8,8,5,NULL);
-INSERT INTO "analiz_oneri" VALUES(9,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(9,5,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(9,4,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(9,2,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(9,9,5,NULL);
-INSERT INTO "analiz_oneri" VALUES(10,1,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(7,5,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(7,4,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(7,2,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(7,9,5,NULL);
+INSERT INTO "analiz_oneri" VALUES(8,5,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(8,4,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(8,9,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(8,8,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(9,3,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(9,9,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(9,8,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(10,3,1,NULL);
 INSERT INTO "analiz_oneri" VALUES(10,2,2,NULL);
 INSERT INTO "analiz_oneri" VALUES(10,9,3,NULL);
 INSERT INTO "analiz_oneri" VALUES(10,8,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(11,3,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(11,9,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(11,8,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(12,3,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(12,2,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(12,9,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(12,8,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(11,6,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(11,1,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(11,3,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(11,2,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(11,9,5,NULL);
+INSERT INTO "analiz_oneri" VALUES(12,1,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(12,5,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(12,2,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(12,9,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(12,8,5,NULL);
 INSERT INTO "analiz_oneri" VALUES(13,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(13,2,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(13,9,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(13,8,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(13,5,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(13,3,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(13,4,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(13,2,5,NULL);
 INSERT INTO "analiz_oneri" VALUES(14,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(14,3,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(14,2,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(14,9,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(14,8,5,NULL);
+INSERT INTO "analiz_oneri" VALUES(14,2,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(14,9,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(14,8,4,NULL);
 INSERT INTO "analiz_oneri" VALUES(15,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(15,5,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(15,3,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(15,2,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(15,9,5,NULL);
-INSERT INTO "analiz_oneri" VALUES(16,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(16,3,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(16,2,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(16,9,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(16,8,5,NULL);
-INSERT INTO "analiz_oneri" VALUES(17,3,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(17,2,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(17,9,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(17,8,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(15,2,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(15,9,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(15,8,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(16,5,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(16,2,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(16,9,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(16,8,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(17,2,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(17,9,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(17,8,3,NULL);
 INSERT INTO "analiz_oneri" VALUES(18,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(18,2,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(18,9,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(18,8,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(19,5,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(19,2,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(19,9,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(19,8,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(20,3,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(20,2,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(20,9,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(20,8,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(21,6,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(21,1,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(21,3,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(21,2,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(21,9,5,NULL);
-INSERT INTO "analiz_oneri" VALUES(22,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(22,5,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(22,3,3,NULL);
-INSERT INTO "analiz_oneri" VALUES(22,4,4,NULL);
-INSERT INTO "analiz_oneri" VALUES(22,2,5,NULL);
-INSERT INTO "analiz_oneri" VALUES(23,2,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(23,9,2,NULL);
-INSERT INTO "analiz_oneri" VALUES(23,8,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(18,4,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(18,2,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(18,9,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(18,8,5,NULL);
+INSERT INTO "analiz_oneri" VALUES(19,9,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(19,8,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(20,1,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(20,4,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(20,2,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(20,9,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(20,8,5,NULL);
+INSERT INTO "analiz_oneri" VALUES(21,4,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(21,9,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(21,8,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(22,9,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(22,8,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(23,5,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(23,3,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(23,2,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(23,9,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(23,8,5,NULL);
 INSERT INTO "analiz_oneri" VALUES(24,1,1,NULL);
-INSERT INTO "analiz_oneri" VALUES(24,3,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(24,4,2,NULL);
 INSERT INTO "analiz_oneri" VALUES(24,2,3,NULL);
 INSERT INTO "analiz_oneri" VALUES(24,9,4,NULL);
 INSERT INTO "analiz_oneri" VALUES(24,8,5,NULL);
+INSERT INTO "analiz_oneri" VALUES(25,1,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(25,5,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(25,3,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(25,2,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(25,9,5,NULL);
+INSERT INTO "analiz_oneri" VALUES(26,3,1,NULL);
+INSERT INTO "analiz_oneri" VALUES(26,4,2,NULL);
+INSERT INTO "analiz_oneri" VALUES(26,2,3,NULL);
+INSERT INTO "analiz_oneri" VALUES(26,9,4,NULL);
+INSERT INTO "analiz_oneri" VALUES(26,8,5,NULL);
+CREATE TABLE kisisel_oneri (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    kullanici_id      INTEGER NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
+    kaynak            TEXT    NOT NULL CHECK (kaynak IN ('yapay_zeka', 'kural')),
+    model             TEXT,                                   -- kaynak = 'kural' ise NULL
+    ozet              TEXT    NOT NULL CHECK (length(ozet) BETWEEN 1 AND 600),
+    olusturma_tarihi  TEXT    NOT NULL DEFAULT (datetime('now')),
+    CHECK ((kaynak = 'yapay_zeka') = (model IS NOT NULL))     -- yapay zekâ kaydında model adı zorunlu
+);
+CREATE TABLE kisisel_oneri_madde (
+    oneri_id     INTEGER NOT NULL REFERENCES kisisel_oneri(id) ON DELETE CASCADE,
+    katalog_id   INTEGER NOT NULL REFERENCES oneri(id)         ON DELETE RESTRICT,
+    oncelik      INTEGER NOT NULL CHECK (oncelik BETWEEN 1 AND 5),
+    aciklama     TEXT    NOT NULL CHECK (length(aciklama) BETWEEN 1 AND 600),
+    rehber_slug  TEXT,                                        -- ilgili rehber konusu (dinamik olabilir)
+    PRIMARY KEY (oneri_id, katalog_id),
+    UNIQUE (oneri_id, oncelik)
+);
 CREATE TABLE kullanici (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     ad_soyad      TEXT    NOT NULL CHECK (length(trim(ad_soyad)) >= 2),
@@ -166,16 +217,16 @@ CREATE TABLE kullanici (
 , rol TEXT NOT NULL DEFAULT 'kullanici'
     CHECK (rol IN ('kullanici', 'yonetici')), basarisiz_giris INTEGER NOT NULL DEFAULT 0
     CHECK (basarisiz_giris >= 0), kilit_bitis TEXT);
-INSERT INTO "kullanici" VALUES(1,'Demo Yönetici','yonetici@ornek.test','scrypt:32768:8:1$BbsHLJsVZeEcEWTD$781a3053fd725107adc297c48e4669c763b963d85a9f2ab982f73226b4a82d10a8fb9d95a7b8ab0aa6506eb480e25a9814b4585a060e2b847aee26300b27eb19','2026-11-05 20:22:47','yonetici',0,NULL);
-INSERT INTO "kullanici" VALUES(2,'Demo Kullanıcı','kullanici@ornek.test','scrypt:32768:8:1$D5G9q42zv39ZL9Cs$05fbad4138d56fe98cacbc081a612e9228081b3195dde79948333ee01d8f360927206083dfa2cbef3cb529cabfac90268829409de4e358d30bf31dd9078eeb9b','2026-11-05 20:22:47','kullanici',0,NULL);
-INSERT INTO "kullanici" VALUES(3,'Test Kullanıcı 1','test1@ornek.test','scrypt:32768:8:1$izXZfokDTpE9YZnE$0ebb809e659d39009aa26795f20d100315bff27bf50fe30a2eb7b1bc8aced3589effaef4ba1b63bd415acbc8493866ee6c949ea6113013cd7c311d69d397a279','2026-11-05 20:22:47','kullanici',0,NULL);
-INSERT INTO "kullanici" VALUES(4,'Test Kullanıcı 2','test2@ornek.test','scrypt:32768:8:1$kOQxsrNMPJPVjnki$f7b6bc3017eb8ae28b4c978f2418594e83e1d511c88ba984b41121c174ca5fe0c7e994e3759bdf7b28e0a4f26dc19dbdf114961c4536e8329342546ed621ad9d','2026-11-05 20:22:47','kullanici',0,NULL);
-INSERT INTO "kullanici" VALUES(5,'Test Kullanıcı 3','test3@ornek.test','scrypt:32768:8:1$d4u48ESPzSunY1Rk$fec97087adbbd083bbb7945863037f5c198bc3b536bfb5046c9334e0140d12e441f4de2f83bcd2e6b4793d4050a6e7ae88931e676eb523e7de3fcd46ddbeb3bc','2026-11-05 20:22:47','kullanici',0,NULL);
-INSERT INTO "kullanici" VALUES(6,'Test Kullanıcı 4','test4@ornek.test','scrypt:32768:8:1$JCBrBpO1ZAB1Bur9$59a7d1c79d042be1344426a656312de0e5ba93af4f20799a7be3e147954ceaaed2c4e09bb0ed49e0f0235c2af0c6b31102a3e65660ebdd3be9635f2de85587d4','2026-11-05 20:22:47','kullanici',0,NULL);
-INSERT INTO "kullanici" VALUES(7,'Test Kullanıcı 5','test5@ornek.test','scrypt:32768:8:1$v70XwgSKTz0UNwjx$fa724eb0b64d150016261f4877da46a30348434d3087c93810dad69077c1f34f735307ccaea5e9048259cbe04e974f9fc8424c60f1898853b91a3c139180896e','2026-11-05 20:22:47','kullanici',0,NULL);
-INSERT INTO "kullanici" VALUES(8,'Test Kullanıcı 6','test6@ornek.test','scrypt:32768:8:1$j9gv5uhYCTGTKZhj$5c59f849b811db88736c5139ecc871c3a7395112beaaed79fffd63d170f4adb5308a438b8e09af5b1173f4867fda3200f71addfed2f2f640d26c81479790b428','2026-11-05 20:22:47','kullanici',0,NULL);
-INSERT INTO "kullanici" VALUES(9,'Test Kullanıcı 7','test7@ornek.test','scrypt:32768:8:1$8QsNHfHr4O0tQ18E$21d3d3491c6f93355778cf827d8032abc48aa4127f27eab51bd59e80fd550c86a89956e5f844ad7d9341335b785a08e825a4c6bbc5b0c03c09a51e24cc9ea006','2026-11-05 20:22:48','kullanici',0,NULL);
-INSERT INTO "kullanici" VALUES(10,'Test Kullanıcı 8','test8@ornek.test','scrypt:32768:8:1$iIH8sVjfeyZJx7za$9d90873a6a2b973a6cf64609aed1e373ae87c0c3cf3f4c38d877a6139b8d57d0d83f5683146e1d479af426aa634cbecadd0b0fc0a737a91f45c28f7f61abe583','2026-11-05 20:22:48','kullanici',0,NULL);
+INSERT INTO "kullanici" VALUES(1,'Demo Yönetici','yonetici@ornek.test','scrypt:32768:8:1$PX2rlJcf64F9GaXj$20a8bc3cfafddaa239e420deec9da3520976d98b9a4e975ad9649f565ce27aa9828e2bc21371df3db49a3e58eb3f3ede1dc6f7ed3393a6c2202f19f88082f36b','2026-12-10 21:53:32','yonetici',0,NULL);
+INSERT INTO "kullanici" VALUES(2,'Demo Kullanıcı','kullanici@ornek.test','scrypt:32768:8:1$kYJFiPewr8tQJBls$9bc3567a9db4887e6d3e69e43ad36c580eb2c13d9b993d47416c2cdf147637242f08c35ffc4841c6d8d91d75298cf7841c7d440de17818a2ea5ff7dc0dd7b9d1','2026-12-10 21:53:32','kullanici',0,NULL);
+INSERT INTO "kullanici" VALUES(3,'Test Kullanıcı 1','test1@ornek.test','scrypt:32768:8:1$qMC5IiuQzUvJ7H99$ba957a91503a1c58f6bcb5b48e1e3aba2e8d4a73ae21469fc54d87836ea23a04501fb6978eb4effc7a61f422c6510cc1529943619bc08c0ada858d653051137f','2026-12-10 21:53:32','kullanici',0,NULL);
+INSERT INTO "kullanici" VALUES(4,'Test Kullanıcı 2','test2@ornek.test','scrypt:32768:8:1$J6py0JWKjDNYkmFu$2060a0322e897356e50ed1becf5782222035957252fce62fd92005370e328fafa5ba47fbf76b76d9fb65f09a912110f26b3e948a4e1e12f984ec16691137f1d1','2026-12-10 21:53:32','kullanici',0,NULL);
+INSERT INTO "kullanici" VALUES(5,'Test Kullanıcı 3','test3@ornek.test','scrypt:32768:8:1$8JM3ljePU4Nr2H7o$41a2dcfdfd7cb1ab5ec59ed8840e344a55239a8aa6272806b036346d1fe7f791df4fe0718b1254c4427995a3be8767995ebc3bcb8e4e9444e1c6ed51eea9b966','2026-12-10 21:53:32','kullanici',0,NULL);
+INSERT INTO "kullanici" VALUES(6,'Test Kullanıcı 4','test4@ornek.test','scrypt:32768:8:1$nA1JnEzXgnnPOKAD$ddd4eed08ef6b5a2c2a26af7bbcdfd2a09c9347ebf28d1439b10aa261e61f4aa597d1a04da52b73847d97287990df9a4cddf344fee513708d55fceb2110dea69','2026-12-10 21:53:32','kullanici',0,NULL);
+INSERT INTO "kullanici" VALUES(7,'Test Kullanıcı 5','test5@ornek.test','scrypt:32768:8:1$xJRTdaCAP8xRtr1A$7237bc9c82f212c8ce7f712fe92201a5caa2eeae48a183222e690cb1cc999d2aea54a7f43bc7429ebae1c99296a8e594fc898369fe30e3a483e647b3b1ec09ce','2026-12-10 21:53:32','kullanici',0,NULL);
+INSERT INTO "kullanici" VALUES(8,'Test Kullanıcı 6','test6@ornek.test','scrypt:32768:8:1$mXcfgpAWSSX6jDLX$5443bcba932ce2f02e24c2eb94a348f8c1e28e61491fe7bd34a0f28372c1c85bb9ba6a752f787c3f9242b2dbc6b4477692c9952033a054e279e84c9fa630edce','2026-12-10 21:53:33','kullanici',0,NULL);
+INSERT INTO "kullanici" VALUES(9,'Test Kullanıcı 7','test7@ornek.test','scrypt:32768:8:1$sH5nXIxKKbx2DOEj$28f36d293ea9f35949c4d8dacda9a6e4aa1c345130c2b56b273e800ea8738f4a16f100badcb7ec5bc26f6f1fff4c154aa529c29e6d10e0c738c9992023506222','2026-12-10 21:53:33','kullanici',0,NULL);
+INSERT INTO "kullanici" VALUES(10,'Test Kullanıcı 8','test8@ornek.test','scrypt:32768:8:1$axjwDih5T1ZMV44o$14d9e651588c9570f616590cf7d78f4598ed0e6fc2eb53456f59a8af22cde0e2baf542c8f5b8ff87902a9c65592693f1d34f337796da5e612f64bb44e83e4ece','2026-12-10 21:53:33','kullanici',0,NULL);
 CREATE TABLE oneri (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     kod       TEXT NOT NULL UNIQUE,                     -- ör. UZUNLUK_ARTIR
@@ -195,6 +246,9 @@ INSERT INTO "oneri" VALUES(9,'IKI_FAKTOR','İki adımlı doğrulamayı açın','
 INSERT INTO "oneri" VALUES(10,'YAYGIN_PAROLA','Yaygın parola kullanmayın','Bu parola (veya içindeki kelime) en sık kullanılan parolalar arasında. Saldırganlar ilk önce bu listeyi dener.','sizinti',1);
 INSERT INTO "oneri" VALUES(11,'KISISEL_BILGI','Kişisel bilgilerinizi kullanmayın','Adınız, soyadınız veya e-posta adresiniz gibi bilgiler kolayca tahmin edilir.','genel',1);
 INSERT INTO "oneri" VALUES(12,'DESEN_KACIN','Tahmin edilebilir desenlerden kaçının','"abc", "123", "qwerty", "aaa" veya doğum yılı gibi desenler parolayı uzun olsa bile zayıflatır.','genel',1);
+INSERT INTO "oneri" VALUES(13,'PAROLA_PAYLASMA','Parolalarınızı kimseyle paylaşmayın','Paylaşılan parola artık yalnızca sizin kontrolünüzde değildir. Ortak erişim gerekiyorsa parola yöneticisinin paylaşım özelliğini kullanın.','genel',7);
+INSERT INTO "oneri" VALUES(14,'SIZINTI_KONTROL_ET','Parolalarınızı sızıntı listelerinde kontrol edin','Önemli hesaplarınızın parolalarını Sızıntı Kontrolü sayfasında düzenli olarak kontrol edin; sızmış bir parolayı hemen değiştirin.','sizinti',4);
+INSERT INTO "oneri" VALUES(15,'FARKINDALIK_TEKRAR','Zorlandığınız konuyu tekrar okuyun','Quizde en çok yanlış yaptığınız rehber konusunu yeniden okuyup quizi tekrar çözün.','genel',1);
 CREATE TABLE oturum (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     kullanici_id    INTEGER NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
@@ -210,6 +264,8 @@ CREATE TABLE quiz_deneme (
     son_teslim    TEXT    NOT NULL,              -- bu andan sonra cevap kabul edilmez
     sonuc_id      INTEGER UNIQUE REFERENCES quiz_sonucu(id) ON DELETE CASCADE  -- NULL = devam ediyor
 );
+INSERT INTO "quiz_deneme" VALUES(1,2,'2026-12-10 21:53:33','2026-12-10 22:23:33',10);
+INSERT INTO "quiz_deneme" VALUES(2,2,'2026-12-10 21:53:33','2026-12-10 22:23:33',11);
 CREATE TABLE quiz_deneme_soru (
     deneme_id           INTEGER NOT NULL REFERENCES quiz_deneme(id) ON DELETE CASCADE,
     soru_id             INTEGER NOT NULL REFERENCES quiz_soru(id)   ON DELETE RESTRICT,
@@ -219,6 +275,26 @@ CREATE TABLE quiz_deneme_soru (
     PRIMARY KEY (deneme_id, soru_id),            -- aynı soru bir denemede iki kez çıkmaz
     UNIQUE (deneme_id, sira)
 );
+INSERT INTO "quiz_deneme_soru" VALUES(1,2,1,5,1);
+INSERT INTO "quiz_deneme_soru" VALUES(1,8,2,31,0);
+INSERT INTO "quiz_deneme_soru" VALUES(1,17,3,66,0);
+INSERT INTO "quiz_deneme_soru" VALUES(1,7,4,26,0);
+INSERT INTO "quiz_deneme_soru" VALUES(1,13,5,49,1);
+INSERT INTO "quiz_deneme_soru" VALUES(1,12,6,46,0);
+INSERT INTO "quiz_deneme_soru" VALUES(1,19,7,73,1);
+INSERT INTO "quiz_deneme_soru" VALUES(1,6,8,21,1);
+INSERT INTO "quiz_deneme_soru" VALUES(1,10,9,39,0);
+INSERT INTO "quiz_deneme_soru" VALUES(1,4,10,14,0);
+INSERT INTO "quiz_deneme_soru" VALUES(2,10,1,38,0);
+INSERT INTO "quiz_deneme_soru" VALUES(2,1,2,1,1);
+INSERT INTO "quiz_deneme_soru" VALUES(2,7,3,28,0);
+INSERT INTO "quiz_deneme_soru" VALUES(2,6,4,23,0);
+INSERT INTO "quiz_deneme_soru" VALUES(2,15,5,57,1);
+INSERT INTO "quiz_deneme_soru" VALUES(2,3,6,9,1);
+INSERT INTO "quiz_deneme_soru" VALUES(2,13,7,50,0);
+INSERT INTO "quiz_deneme_soru" VALUES(2,18,8,71,0);
+INSERT INTO "quiz_deneme_soru" VALUES(2,19,9,76,0);
+INSERT INTO "quiz_deneme_soru" VALUES(2,9,10,33,1);
 CREATE TABLE quiz_secenek (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
     soru_id  INTEGER NOT NULL REFERENCES quiz_soru(id) ON DELETE CASCADE,
@@ -319,14 +395,17 @@ CREATE TABLE quiz_sonucu (
     tamamlanma_tarihi  TEXT    NOT NULL DEFAULT (datetime('now')),
     CHECK (dogru_sayisi <= soru_sayisi)                 -- tablo düzeyinde kısıt
 );
-INSERT INTO "quiz_sonucu" VALUES(1,2,4,10,40,'2026-11-05 20:22:47');
-INSERT INTO "quiz_sonucu" VALUES(2,2,5,10,50,'2026-11-05 20:22:47');
-INSERT INTO "quiz_sonucu" VALUES(3,4,7,10,70,'2026-11-05 20:22:47');
-INSERT INTO "quiz_sonucu" VALUES(4,5,5,10,50,'2026-11-05 20:22:47');
-INSERT INTO "quiz_sonucu" VALUES(5,6,6,10,60,'2026-11-05 20:22:47');
-INSERT INTO "quiz_sonucu" VALUES(6,8,10,10,100,'2026-11-05 20:22:47');
-INSERT INTO "quiz_sonucu" VALUES(7,10,6,10,60,'2026-11-05 20:22:48');
-INSERT INTO "quiz_sonucu" VALUES(8,10,7,10,70,'2026-11-05 20:22:48');
+INSERT INTO "quiz_sonucu" VALUES(1,1,8,10,80,'2026-12-10 21:53:32');
+INSERT INTO "quiz_sonucu" VALUES(2,3,10,10,100,'2026-12-10 21:53:32');
+INSERT INTO "quiz_sonucu" VALUES(3,3,4,10,40,'2026-12-10 21:53:32');
+INSERT INTO "quiz_sonucu" VALUES(4,4,3,10,30,'2026-12-10 21:53:32');
+INSERT INTO "quiz_sonucu" VALUES(5,5,4,10,40,'2026-12-10 21:53:32');
+INSERT INTO "quiz_sonucu" VALUES(6,5,4,10,40,'2026-12-10 21:53:32');
+INSERT INTO "quiz_sonucu" VALUES(7,9,10,10,100,'2026-12-10 21:53:33');
+INSERT INTO "quiz_sonucu" VALUES(8,9,5,10,50,'2026-12-10 21:53:33');
+INSERT INTO "quiz_sonucu" VALUES(9,10,8,10,80,'2026-12-10 21:53:33');
+INSERT INTO "quiz_sonucu" VALUES(10,2,4,10,40,'2026-12-10 21:53:33');
+INSERT INTO "quiz_sonucu" VALUES(11,2,4,10,40,'2026-12-10 21:53:33');
 CREATE TABLE quiz_soru (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     konu_id   INTEGER NOT NULL REFERENCES rehber_konu(id) ON DELETE RESTRICT,
@@ -422,12 +501,41 @@ CREATE TABLE schema_surumu (
                dosya            TEXT NOT NULL,
                uygulanma_tarihi TEXT NOT NULL DEFAULT (datetime('now'))
            );
-INSERT INTO "schema_surumu" VALUES(1,'001_ilk_sema.sql','2026-11-05 20:22:47');
-INSERT INTO "schema_surumu" VALUES(2,'002_oneri_katalogu.sql','2026-11-05 20:22:47');
-INSERT INTO "schema_surumu" VALUES(3,'003_kimlik_dogrulama.sql','2026-11-05 20:22:47');
-INSERT INTO "schema_surumu" VALUES(4,'004_parola_analizi.sql','2026-11-05 20:22:47');
-INSERT INTO "schema_surumu" VALUES(5,'005_rehber_quiz.sql','2026-11-05 20:22:47');
-INSERT INTO "schema_surumu" VALUES(6,'006_rehber_icerigi.sql','2026-11-05 20:22:47');
+INSERT INTO "schema_surumu" VALUES(1,'001_ilk_sema.sql','2026-12-10 21:53:32');
+INSERT INTO "schema_surumu" VALUES(2,'002_oneri_katalogu.sql','2026-12-10 21:53:32');
+INSERT INTO "schema_surumu" VALUES(3,'003_kimlik_dogrulama.sql','2026-12-10 21:53:32');
+INSERT INTO "schema_surumu" VALUES(4,'004_parola_analizi.sql','2026-12-10 21:53:32');
+INSERT INTO "schema_surumu" VALUES(5,'005_rehber_quiz.sql','2026-12-10 21:53:32');
+INSERT INTO "schema_surumu" VALUES(6,'006_rehber_icerigi.sql','2026-12-10 21:53:32');
+INSERT INTO "schema_surumu" VALUES(7,'007_sizinti_kontrolu.sql','2026-12-10 21:53:32');
+INSERT INTO "schema_surumu" VALUES(8,'008_kisisel_oneri.sql','2026-12-10 21:53:32');
+INSERT INTO "schema_surumu" VALUES(9,'009_guvenlik_skoru.sql','2026-12-10 21:53:32');
+CREATE TABLE skor_gecmisi (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    kullanici_id  INTEGER NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
+    gun           TEXT    NOT NULL CHECK (gun GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+    toplam        INTEGER NOT NULL CHECK (toplam BETWEEN 0 AND 100),
+    parola        INTEGER CHECK (parola      BETWEEN 0 AND 100),
+    sizinti       INTEGER CHECK (sizinti     BETWEEN 0 AND 100),
+    farkindalik   INTEGER CHECK (farkindalik BETWEEN 0 AND 100),
+    aliskanlik    INTEGER CHECK (aliskanlik  BETWEEN 0 AND 100),
+    UNIQUE (kullanici_id, gun)                -- aynı gün ikinci kez hesaplanırsa güncellenir (UPSERT)
+);
+INSERT INTO "skor_gecmisi" VALUES(1,2,'2026-12-10',61,51,100,40,NULL);
+INSERT INTO "skor_gecmisi" VALUES(2,2,'2026-11-26',32,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(3,2,'2026-11-27',35,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(4,2,'2026-11-28',35,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(5,2,'2026-11-29',36,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(6,2,'2026-11-30',43,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(7,2,'2026-12-01',39,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(8,2,'2026-12-02',48,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(9,2,'2026-12-03',46,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(10,2,'2026-12-04',48,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(11,2,'2026-12-05',54,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(12,2,'2026-12-06',54,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(13,2,'2026-12-07',55,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(14,2,'2026-12-08',56,NULL,NULL,NULL,NULL);
+INSERT INTO "skor_gecmisi" VALUES(15,2,'2026-12-09',58,NULL,NULL,NULL,NULL);
 CREATE INDEX ix_analiz_kullanici_tarih ON analiz_kaydi (kullanici_id, analiz_tarihi DESC);
 CREATE INDEX ix_analiz_oneri_oneri ON analiz_oneri (oneri_id);
 CREATE INDEX ix_quiz_kullanici ON quiz_sonucu (kullanici_id);
@@ -435,12 +543,17 @@ CREATE INDEX ix_oturum_kullanici ON oturum (kullanici_id);
 CREATE INDEX ix_soru_konu ON quiz_soru (konu_id);
 CREATE UNIQUE INDEX ux_secenek_tek_dogru ON quiz_secenek (soru_id) WHERE dogru = 1;
 CREATE INDEX ix_deneme_kullanici ON quiz_deneme (kullanici_id);
+CREATE INDEX ix_analiz_sizinti ON analiz_kaydi (kullanici_id, sizinti_durumu);
+CREATE INDEX ix_kisisel_oneri_kullanici ON kisisel_oneri (kullanici_id, olusturma_tarihi DESC);
+CREATE INDEX ix_ai_gunluk_kullanici_tarih ON ai_gunluk (kullanici_id, tarih);
 DELETE FROM "sqlite_sequence";
-INSERT INTO "sqlite_sequence" VALUES('oneri',12);
+INSERT INTO "sqlite_sequence" VALUES('oneri',15);
 INSERT INTO "sqlite_sequence" VALUES('rehber_konu',7);
 INSERT INTO "sqlite_sequence" VALUES('quiz_soru',21);
 INSERT INTO "sqlite_sequence" VALUES('quiz_secenek',84);
 INSERT INTO "sqlite_sequence" VALUES('kullanici',10);
-INSERT INTO "sqlite_sequence" VALUES('analiz_kaydi',24);
-INSERT INTO "sqlite_sequence" VALUES('quiz_sonucu',8);
+INSERT INTO "sqlite_sequence" VALUES('analiz_kaydi',26);
+INSERT INTO "sqlite_sequence" VALUES('quiz_sonucu',11);
+INSERT INTO "sqlite_sequence" VALUES('quiz_deneme',2);
+INSERT INTO "sqlite_sequence" VALUES('skor_gecmisi',15);
 COMMIT;

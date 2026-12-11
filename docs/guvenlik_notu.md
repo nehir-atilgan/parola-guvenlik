@@ -84,10 +84,34 @@ def kullanicilari_listele(): ...
 | **A03 Injection** | Tüm SQL sorguları parametreli (`?`) |
 | **A07 Identification & Authentication Failures** | Parola kuralı, hesap kilitleme, oturum süresi, gerçek çıkış, genel hata mesajı |
 | **A05 Security Misconfiguration** | CORS yalnızca izinli frontend adresine açık; gizli değerler `.env` dosyasında |
+| **A04 Insecure Design** (H9-10) | Sızıntı sorgusunda k-anonimlik; yapay zekâ yalnızca kuralların seçtiği önerileri açıklar, katalog dışı öneri üretemez |
+| **A10 SSRF / dış servis** (H9) | HIBP adresi sabit (`HIBP_API_URL`), kullanıcıdan URL alınmaz; önek `^[0-9A-F]{5}$` ile doğrulanır |
 
 ## Bilinen sınırlar (ileride geliştirilebilir)
 
 - `sessionStorage`'daki token XSS açığı olan bir sayfadan okunabilir. Bu yüzden sayfalarda kullanıcı verisi `innerHTML` ile değil, `textContent` ile basılır.
-- Kilitleme hesap bazlıdır; IP bazlı hız sınırlama (rate limiting) eklenmedi.
+- Kilitleme hesap bazlıdır. Hafta 9'da sızıntı sorgusuna IP bazlı hız sınırı eklendi; giriş uç noktası için IP bazlı sınır yoktur.
 - Yayına alınırken HTTPS zorunludur. Yerel geliştirmede HTTP kullanılıyor.
 - Demo hesaplarının (`yonetici@ornek.test` / `Yonetici123`) parolaları bilinmektedir. Bu hesaplar yalnızca yerel geliştirme içindir.
+
+
+## Hafta 9–14 güvenlik eklemeleri
+
+### Sızıntı kontrolü (Hafta 9)
+- **k-anonimlik:** HIBP'ye ve sızıntı sayfasında kendi sunucumuza yalnızca SHA-1 özetinin ilk 5 karakteri gider. Ayrıntı: [sizinti_kontrolu.md](sizinti_kontrolu.md)
+- **Açık vekil olmama:** `/api/sizinti/<onek>` girişsiz kullanılabildiği için IP başına dakikada 30 istekle sınırlıdır (429). Geçersiz önek dış servise hiç gönderilmez.
+- **Vekil sunucu arkasında doğru IP:** Canlıda `PROXY_ARKASINDA=1` → `ProxyFix(x_for=1)`. Yerelde kapalıdır, çünkü `X-Forwarded-For` başlığı istemci tarafından sahtelenebilir (test edilir).
+
+### Yapay zekâ (Hafta 10)
+- **Veri minimizasyonu:** Yapay zekâya yalnızca anonim, yuvarlanmış istatistikler gider; ad, e-posta, parola, özet, tarih gitmez (test edilir).
+- **Anahtar yönetimi:** `LLM_API_KEY` yalnızca ortam değişkeninde; depoda, API yanıtlarında, hata mesajlarında ve `ai_gunluk` tablosunda görünmez (test edilir).
+- **Çıktıya güvenmeme:** Yanıt JSON şemasına, uzunluk sınırına, URL/HTML/e-posta yasağına göre doğrulanır; frontend metni `textContent` ile basar (XSS yok).
+- **Maliyet/kötüye kullanım sınırı:** Kullanıcı başına saatte 10 öneri üretimi (429).
+
+### Rapor ve dışa aktarma (Hafta 12)
+- Rapor ve indirme uç noktaları 🔒; tüm sorgular `kullanici_id` ile sınırlıdır, başkasının verisi okunamaz (test edilir).
+- İndirilen dosya `Content-Disposition: attachment` ile gelir; tarayıcıda sayfa olarak açılmaz.
+
+### Dağıtım (Hafta 14)
+- `.env` dosyası `.gitignore`'da; depoda yalnızca `.env.example` (değersiz) var. `SECRET_KEY` canlıda Render tarafından rastgele üretilir; `LLM_API_KEY` Render panelinden elle girilir (`sync: false`), `render.yaml`'a yazılmaz.
+- Demo hesaplarının parolaları bilinmektedir; yalnızca tanıtım içindir, gerçek veri girilmemelidir.

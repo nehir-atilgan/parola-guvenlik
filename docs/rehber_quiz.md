@@ -76,6 +76,28 @@ sequenceDiagram
     S-->>F: puan, doğru cevaplar, açıklamalar, tekrar okunacak konular
 ```
 
+## Soru bankası yönetimi (yalnızca yönetici)
+
+Yönetici sayfasındaki **Quiz soruları** sekmesinden (`yonetici.html#quiz`) soru eklenir ve kaldırılır.
+Normal kullanıcı bu işlemleri yapamaz: sekme kullanıcıya hiç görünmez ve asıl engel backend'dedir;
+tüm uç noktalar `@rol_gerekli("yonetici")` kullanır, kullanıcı rolü **403** alır.
+
+| Yöntem | Uç nokta | İş |
+|---|---|---|
+| GET | `/api/yonetici/quiz/sorular` | Tüm sorular (doğru cevaplar dahil), konular |
+| POST | `/api/yonetici/quiz/sorular` | Yeni soru: konu, metin, 4 seçenek, doğru cevap, açıklama |
+| DELETE | `/api/yonetici/quiz/sorular/<id>` | Soruyu kaldırır |
+| POST | `/api/yonetici/quiz/sorular/<id>/etkinlestir` | Kaldırılan soruyu geri alır |
+
+Kurallar (`servisler/soru_bankasi_servisi.py`):
+
+1. Yeni soruda tam 4 farklı seçenek ve tam 1 doğru cevap olmalı; aynı metinde ikinci soru eklenemez.
+2. Hiç quizde çıkmamış soru **silinir**. Quizde çıkmış soru silinmez, **pasif** yapılır (`aktif = 0`):
+   kullanıcıların geçmiş sonuçları ve soru soru geri bildirimleri bozulmaz, soru yeni quizlerde çıkmaz.
+3. Banka quiz için yetersiz kalamaz: en az 10 aktif soru ve her konuda en az 1 aktif soru kalmalıdır.
+
+Testler: `tests/test_soru_bankasi.py`.
+
 ## Önceki modüllerle entegrasyon
 
 - **Hafta 6, Parola Analizi:** Her öneri (`oneri.rehber_konu_id`) bir rehber konusuna bağlandı. Analiz sonucundaki her önerinin altında "Rehberde oku →" bağlantısı çıkar. Rehber sayfasından da "Parolanı analiz et"e dönülür.
