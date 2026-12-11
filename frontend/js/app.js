@@ -31,7 +31,7 @@ function kartOlustur(m) {
   aciklama.textContent = m.aciklama;
   const rozet = document.createElement("span");
   rozet.className = "rozet";
-  rozet.textContent = m.sayfa ? "Hazır" : "Yakında";
+  rozet.textContent = !m.sayfa ? "Yakında" : m.giris ? "Hesap gerekir" : "Herkese açık";
   kart.append(baslik, aciklama, rozet);
 
   if (m.sayfa) {
@@ -40,7 +40,7 @@ function kartOlustur(m) {
     baglanti.href = m.sayfa;
     baglanti.className = "kart kart-baglanti";
     baglanti.append(...kart.childNodes);
-    rozet.classList.add("hazir");
+    rozet.classList.add(m.giris ? "giris" : "hazir");
     return baglanti;
   }
   return kart;
