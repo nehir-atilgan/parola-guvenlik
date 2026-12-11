@@ -8,12 +8,13 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%94%90%3C/text%3E%3C/svg%3E">
 </head>
 <body>
+  <a class="atla" href="#ana">İçeriğe geç</a>
   <header class="ust">
     <a href="index.html" class="logo">🔐 Parola Güvenliği</a>
-    <nav id="menu" class="menu"></nav>
+    <nav id="menu" class="menu" aria-label="Ana menü"></nav>
   </header>
 
-  <main class="icerik">
+  <main id="ana" class="icerik">
     <p id="yukleniyor">Yükleniyor…</p>
 
     <section id="yetkisiz" class="uyari" hidden>
@@ -22,16 +23,85 @@
       <p><a href="panel.html">Panelime dön</a></p>
     </section>
 
-    <section id="icerik" hidden>
-      <h1>Kullanıcı yönetimi</h1>
+    <div id="icerik" hidden>
+      <nav class="yonetici-sekmeler" aria-label="Yönetici bölümleri">
+        <a href="#kullanicilar" data-sekme="kullanicilar">Kullanıcılar</a>
+        <a href="#quiz" data-sekme="quiz">Quiz soruları</a>
+        <a href="#ai" data-sekme="ai">Yapay zekâ günlüğü</a>
+      </nav>
       <p id="mesaj" class="mesaj" role="alert" hidden></p>
-      <div class="tablo-kutu">
-        <table class="tablo">
-          <thead><tr><th>#</th><th>Ad soyad</th><th>E-posta</th><th>Rol</th><th>Kayıt</th></tr></thead>
-          <tbody id="satirlar"></tbody>
-        </table>
-      </div>
-    </section>
+
+      <!-- ============================================================ Kullanıcı yönetimi -->
+      <section id="bolum-kullanicilar">
+        <h1>Kullanıcı yönetimi</h1>
+        <div class="tablo-kutu">
+          <table class="tablo">
+            <thead><tr><th>#</th><th>Ad soyad</th><th>E-posta</th><th>Rol</th><th>Kayıt</th></tr></thead>
+            <tbody id="satirlar"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============================================================ Yapay zekâ günlüğü (Hafta 10) -->
+      <section id="bolum-ai" hidden>
+        <h1>Yapay zekâ günlüğü</h1>
+        <p class="soluk">Kişisel öneri üretirken yapılan her yapay zekâ çağrısı burada kayıtlıdır: gönderilen istem,
+          sonuç ve süre. İstemlerde ad, e-posta veya parola bulunmadığı buradan denetlenebilir.</p>
+        <div class="tablo-kutu">
+          <table class="tablo">
+            <thead><tr><th>#</th><th>Tarih (UTC)</th><th>Kullanıcı</th><th>Model</th><th>Durum</th><th>Süre</th><th>İstem / yanıt</th></tr></thead>
+            <tbody id="ai-satirlar"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============================================================ Quiz soru bankası -->
+      <section id="bolum-quiz" hidden>
+        <h1>Quiz soru bankası</h1>
+        <p class="soluk">Buradan quize soru ekleyip kaldırabilirsiniz. Kullanıcılar soruları yalnızca quizde görür;
+          ekleme ve kaldırma yetkisi sadece yöneticidedir.</p>
+        <div id="banka-ozet" class="banka-ozet"></div>
+
+        <form id="soru-formu" class="form soru-ekle-form" novalidate>
+          <h2>Yeni soru ekle</h2>
+          <label for="konu">Rehber konusu
+            <select id="konu" required></select>
+          </label>
+          <label for="soru-metni">Soru
+            <textarea id="soru-metni" maxlength="300" required placeholder="Örn. Parola yöneticisi kullanmanın en büyük faydası nedir?"></textarea>
+            <small>10–300 karakter.</small>
+          </label>
+          <fieldset class="secenek-girisleri">
+            <legend>Seçenekler <small class="soluk">(doğru cevabın yanındaki daireyi işaretleyin)</small></legend>
+            <div class="secenek-satir"><input type="radio" name="dogru" id="dogru-0" value="0" aria-label="1. seçenek doğru"><input type="text" id="secenek-0" maxlength="150" placeholder="1. seçenek" required></div>
+            <div class="secenek-satir"><input type="radio" name="dogru" id="dogru-1" value="1" aria-label="2. seçenek doğru"><input type="text" id="secenek-1" maxlength="150" placeholder="2. seçenek" required></div>
+            <div class="secenek-satir"><input type="radio" name="dogru" id="dogru-2" value="2" aria-label="3. seçenek doğru"><input type="text" id="secenek-2" maxlength="150" placeholder="3. seçenek" required></div>
+            <div class="secenek-satir"><input type="radio" name="dogru" id="dogru-3" value="3" aria-label="4. seçenek doğru"><input type="text" id="secenek-3" maxlength="150" placeholder="4. seçenek" required></div>
+          </fieldset>
+          <label for="aciklama">Açıklama
+            <textarea id="aciklama" maxlength="500" required placeholder="Cevap verildikten sonra kullanıcıya gösterilir."></textarea>
+            <small>Quiz bitince doğru cevabın neden doğru olduğunu anlatır. 10–500 karakter.</small>
+          </label>
+          <button type="submit" id="soru-ekle-btn" class="btn">Soruyu ekle</button>
+        </form>
+
+        <h2>Bankadaki sorular</h2>
+        <div class="banka-filtre">
+          <label for="filtre-konu">Konu
+            <select id="filtre-konu"><option value="">Tümü</option></select>
+          </label>
+          <label for="filtre-durum">Durum
+            <select id="filtre-durum">
+              <option value="">Tümü</option>
+              <option value="aktif">Aktif</option>
+              <option value="pasif">Kaldırılmış</option>
+            </select>
+          </label>
+          <span id="filtre-sayi" class="soluk"></span>
+        </div>
+        <ul id="soru-listesi" class="soru-listesi"></ul>
+      </section>
+    </div>
   </main>
 
   <script src="js/config.js"></script>
@@ -40,7 +110,55 @@
   <script>
     const mesaj = document.getElementById("mesaj");
     const goster = (metin, tur) => { mesaj.textContent = metin; mesaj.className = "mesaj " + tur; mesaj.hidden = false; };
+    const el = (etiket, sinif, metin) => {
+      const e = document.createElement(etiket);
+      if (sinif) e.className = sinif;
+      if (metin !== undefined) e.textContent = metin; // textContent: kullanıcı girdisi HTML olarak işlenmez
+      return e;
+    };
 
+    // ------------------------------------------------------------------ sekmeler
+    function sekmeGoster() {
+      const sekme = { "#quiz": "quiz", "#ai": "ai" }[location.hash] || "kullanicilar";
+      document.getElementById("bolum-kullanicilar").hidden = sekme !== "kullanicilar";
+      document.getElementById("bolum-quiz").hidden = sekme !== "quiz";
+      document.getElementById("bolum-ai").hidden = sekme !== "ai";
+      document.querySelectorAll(".yonetici-sekmeler a").forEach((a) => {
+        a.classList.toggle("secili", a.dataset.sekme === sekme);
+        a.setAttribute("aria-current", a.dataset.sekme === sekme ? "page" : "false");
+      });
+      mesaj.hidden = true;
+    }
+    window.addEventListener("hashchange", sekmeGoster);
+
+    // ------------------------------------------------------------------ yapay zekâ günlüğü
+    const AI_DURUM = { basarili: "Başarılı", gecersiz_cikti: "Geçersiz çıktı → yedek", hata: "Hata → yedek", atlandi: "Atlandı (kural)" };
+    async function aiGunluguYukle() {
+      const govde = document.getElementById("ai-satirlar");
+      const kayitlar = await api.istek("/yonetici/ai-gunluk");
+      govde.innerHTML = "";
+      if (kayitlar.length === 0) {
+        const tr = el("tr");
+        const td = el("td", "soluk", "Henüz yapay zekâ çağrısı yapılmadı.");
+        td.colSpan = 7;
+        tr.appendChild(td);
+        govde.appendChild(tr);
+      }
+      kayitlar.forEach((k) => {
+        const tr = el("tr");
+        const ayrinti = el("details");
+        ayrinti.append(el("summary", null, "Göster"), el("pre", "istem-kutu", k.istem));
+        if (k.yanit) ayrinti.append(el("pre", "istem-kutu", k.yanit));
+        if (k.hata) ayrinti.append(el("p", "soluk kucuk", k.hata));
+        const td = el("td");
+        td.appendChild(ayrinti);
+        tr.append(el("td", null, String(k.id)), el("td", null, k.tarih), el("td", null, "#" + k.kullanici_id),
+          el("td", null, k.model), el("td", null, AI_DURUM[k.durum] || k.durum), el("td", null, k.sure_ms + " ms"), td);
+        govde.appendChild(tr);
+      });
+    }
+
+    // ------------------------------------------------------------------ kullanıcılar
     async function tabloyuDoldur(benimId) {
       const govde = document.getElementById("satirlar");
       govde.innerHTML = "";
@@ -74,6 +192,169 @@
       }
     }
 
+    // ------------------------------------------------------------------ quiz soru bankası
+    let banka = { sorular: [], konular: [], en_az_aktif: 10 };
+
+    async function bankayiYukle() {
+      banka = await api.soruBankasi();
+      konuSecimleriniDoldur();
+      bankayiCiz();
+    }
+
+    function konuSecimleriniDoldur() {
+      for (const [id, bosSecenek] of [["konu", "Konu seçin…"], ["filtre-konu", "Tümü"]]) {
+        const secim = document.getElementById(id);
+        const onceki = secim.value;
+        secim.innerHTML = "";
+        const bos = el("option", "", bosSecenek); bos.value = ""; secim.appendChild(bos);
+        for (const k of banka.konular) {
+          const o = el("option", "", id === "konu" ? `${k.baslik} (${k.aktif_soru} aktif soru)` : k.baslik);
+          o.value = k.id;
+          secim.appendChild(o);
+        }
+        secim.value = onceki;
+      }
+    }
+
+    function bankayiCiz() {
+      const aktif = banka.sorular.filter((s) => s.aktif).length;
+      const ozet = document.getElementById("banka-ozet");
+      ozet.innerHTML = "";
+      ozet.append(
+        el("span", "rozet", `${banka.sorular.length} soru`),
+        el("span", "rozet", `${aktif} aktif`),
+        el("span", "rozet", `${banka.sorular.length - aktif} kaldırılmış`),
+      );
+      if (aktif <= banka.en_az_aktif) {
+        ozet.append(el("span", "rozet dikkat", `Quiz için en az ${banka.en_az_aktif} aktif soru gerekir`));
+      }
+
+      const konuF = document.getElementById("filtre-konu").value;
+      const durumF = document.getElementById("filtre-durum").value;
+      const gosterilen = banka.sorular.filter((s) =>
+        (!konuF || String(s.konu.id) === konuF) &&
+        (!durumF || (durumF === "aktif") === s.aktif));
+      document.getElementById("filtre-sayi").textContent = `${gosterilen.length} soru gösteriliyor`;
+
+      const liste = document.getElementById("soru-listesi");
+      liste.innerHTML = "";
+      if (!gosterilen.length) liste.appendChild(el("li", "soluk", "Bu filtreye uyan soru yok."));
+      gosterilen.forEach((s) => liste.appendChild(soruKarti(s)));
+    }
+
+    function soruKarti(s) {
+      const li = el("li", "banka-soru" + (s.aktif ? "" : " pasif"));
+      const ust = el("div", "banka-ust");
+      const sol = el("div");
+      sol.style.minWidth = "0";
+      sol.appendChild(el("p", "banka-metin", s.metin));
+      const etiketler = el("div", "banka-etiketler");
+      etiketler.append(el("span", "etiket", s.konu.baslik));
+      if (!s.aktif) etiketler.append(el("span", "etiket pasif", "Kaldırıldı · yeni quizlerde çıkmaz"));
+      etiketler.append(el("span", "soluk", s.kullanim_sayisi ? `${s.kullanim_sayisi} quizde çıktı` : "Henüz quizde çıkmadı"));
+      sol.appendChild(etiketler);
+
+      const islem = el("div", "banka-islem");
+      if (s.aktif) {
+        const kaldir = el("button", "metin-btn kucuk tehlike", "Kaldır");
+        kaldir.type = "button";
+        let vazgec;
+        kaldir.addEventListener("click", async () => {
+          if (!kaldir.classList.contains("onay")) {
+            // İki adımlı onay: ilk tık uyarır, ikinci tık kaldırır.
+            kaldir.classList.add("onay");
+            kaldir.textContent = s.kullanim_sayisi ? "Evet, kaldır" : "Evet, sil";
+            vazgec = el("button", "metin-btn kucuk", "Vazgeç");
+            vazgec.type = "button";
+            vazgec.addEventListener("click", () => { kaldir.classList.remove("onay"); kaldir.textContent = "Kaldır"; vazgec.remove(); });
+            islem.prepend(vazgec);
+            return;
+          }
+          kaldir.disabled = true;
+          try {
+            const sonuc = await api.soruKaldir(s.id);
+            goster(sonuc.islem === "silindi"
+              ? "Soru silindi."
+              : "Soru kaldırıldı. Daha önce quizde çıktığı için geçmiş sonuçlarda görünmeye devam eder; yeni quizlerde çıkmaz.",
+              "basari");
+            await bankayiYukle();
+          } catch (hata) {
+            goster(hata.message, "hata");
+            kaldir.disabled = false;
+            vazgec?.click();
+          }
+        });
+        islem.appendChild(kaldir);
+      } else {
+        const geri = el("button", "metin-btn kucuk", "Geri al");
+        geri.type = "button";
+        geri.addEventListener("click", async () => {
+          geri.disabled = true;
+          try {
+            await api.soruEtkinlestir(s.id);
+            goster("Soru yeniden quize eklendi.", "basari");
+            await bankayiYukle();
+          } catch (hata) { goster(hata.message, "hata"); geri.disabled = false; }
+        });
+        islem.appendChild(geri);
+      }
+      ust.append(sol, islem);
+      li.appendChild(ust);
+
+      const detay = el("details");
+      detay.appendChild(el("summary", "", "Seçenekler ve açıklama"));
+      const ul = el("ul");
+      s.secenekler.forEach((c) => {
+        const item = el("li", c.dogru ? "dogru-cevap" : "", c.metin + (c.dogru ? "  ✓ doğru cevap" : ""));
+        ul.appendChild(item);
+      });
+      detay.append(ul, el("p", "", s.aciklama));
+      li.appendChild(detay);
+      return li;
+    }
+
+    document.getElementById("filtre-konu").addEventListener("change", bankayiCiz);
+    document.getElementById("filtre-durum").addEventListener("change", bankayiCiz);
+
+    document.getElementById("soru-formu").addEventListener("submit", async (olay) => {
+      olay.preventDefault();
+      const deger = (id) => document.getElementById(id).value.trim();
+      const secenekler = [0, 1, 2, 3].map((i) => deger("secenek-" + i));
+      const dogru = document.querySelector('input[name="dogru"]:checked');
+
+      // Hızlı geri bildirim için tarayıcıda da kontrol edilir; asıl doğrulama backend'dedir.
+      let hata = null;
+      if (!deger("konu")) hata = "Bir rehber konusu seçin.";
+      else if (deger("soru-metni").length < 10) hata = "Soru metni en az 10 karakter olmalıdır.";
+      else if (secenekler.some((s) => !s)) hata = "Dört seçeneğin hepsini doldurun.";
+      else if (!dogru) hata = "Doğru cevabın yanındaki daireyi işaretleyin.";
+      else if (deger("aciklama").length < 10) hata = "Açıklama en az 10 karakter olmalıdır.";
+      if (hata) { goster(hata, "hata"); mesaj.scrollIntoView({ block: "nearest" }); return; }
+
+      const buton = document.getElementById("soru-ekle-btn");
+      buton.disabled = true;
+      try {
+        await api.soruEkle({
+          konu_id: Number(deger("konu")),
+          metin: deger("soru-metni"),
+          secenekler,
+          dogru_index: Number(dogru.value),
+          aciklama: deger("aciklama"),
+        });
+        const konu = document.getElementById("konu").value;
+        olay.target.reset();
+        document.getElementById("konu").value = konu; // aynı konuya art arda soru eklemek kolay olsun
+        goster("Soru eklendi. Yeni quizlerde çıkabilir.", "basari");
+        mesaj.scrollIntoView({ block: "nearest" });
+        await bankayiYukle();
+      } catch (h) {
+        goster(h.message, "hata");
+        mesaj.scrollIntoView({ block: "nearest" });
+      } finally {
+        buton.disabled = false;
+      }
+    });
+
     (async () => {
       const sonuc = await oturum.sayfayiKoru("yonetici");
       if (!sonuc) return;
@@ -84,7 +365,8 @@
         return;
       }
       try {
-        await tabloyuDoldur(sonuc.bilgi.kullanici.id);
+        await Promise.all([tabloyuDoldur(sonuc.bilgi.kullanici.id), bankayiYukle(), aiGunluguYukle()]);
+        sekmeGoster();
         document.getElementById("icerik").hidden = false;
       } catch (hata) {
         // Backend de 403 döner: arayüz atlatılsa bile veri gelmez.

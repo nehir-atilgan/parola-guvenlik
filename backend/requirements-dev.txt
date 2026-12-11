@@ -1,0 +1,3 @@
+# Yalnızca geliştirme ve test için (canlı sunucuya kurulmaz)
+-r requirements.txt
+pytest-cov>=5.0   # kapsam raporu:  pytest --cov=app --cov-report=term-missing

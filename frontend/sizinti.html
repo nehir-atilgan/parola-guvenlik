@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sızıntı Kontrolü · Parola Güvenliği</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%94%90%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="atla" href="#ana">İçeriğe geç</a>
+  <header class="ust">
+    <a href="index.html" class="logo">🔐 Parola Güvenliği</a>
+    <nav id="menu" class="menu" aria-label="Ana menü"></nav>
+  </header>
+
+  <main id="ana" class="icerik">
+    <h1>Sızıntı Kontrolü</h1>
+    <p class="soluk">Parolanızın bilinen veri sızıntılarında görülüp görülmediğini
+      <a href="https://haveibeenpwned.com/Passwords" rel="noopener" target="_blank">Have I Been Pwned</a>
+      veritabanında kontrol edin.</p>
+
+    <form id="sizinti-formu" class="form analiz-form" autocomplete="off" novalidate>
+      <label for="parola">Kontrol edilecek parola</label>
+      <div class="parola-kutu">
+        <input id="parola" name="parola" type="password" maxlength="128" autocomplete="off" spellcheck="false" required>
+        <button type="button" id="goster" class="metin-btn" aria-pressed="false">Göster</button>
+      </div>
+      <p id="mesaj" class="mesaj" role="alert" hidden></p>
+      <button type="submit" class="btn">Kontrol et</button>
+    </form>
+
+    <section id="sonuc" class="sonuc" hidden aria-live="polite">
+      <div id="sonuc-kutu" class="sizinti-sonuc">
+        <p id="sonuc-baslik" class="sizinti-baslik"></p>
+        <p id="sonuc-metin"></p>
+        <p id="sonuc-baglanti" hidden><a href="rehber.html?konu=veri-sizintilari">Sızıntı sonrası ne yapmalı? Rehberde oku →</a></p>
+      </div>
+    </section>
+
+    <section class="kart nasil">
+      <h2>Parolanız nasıl korunuyor? (k-anonimlik)</h2>
+      <ol class="adimlar">
+        <li>Parolanızın <strong>SHA-1 özeti bu tarayıcıda</strong> hesaplanır. Parola bilgisayarınızdan hiç çıkmaz.</li>
+        <li>Özetin yalnızca <strong>ilk 5 karakteri</strong> (önek) sunucuya gönderilir: <code id="onek-goster">·····</code></li>
+        <li>Sunucu bu önekle başlayan yüzlerce sızmış özetin listesini getirir. Aynı önek çok sayıda farklı parolaya ait olduğu için hangi parolayı sorduğunuz anlaşılamaz.</li>
+        <li>Özetin kalan 35 karakteri listeyle <strong>yine bu tarayıcıda</strong> karşılaştırılır.</li>
+      </ol>
+      <p class="soluk kucuk">Önekle gelen liste: <span id="liste-boyutu">–</span> kayıt.</p>
+    </section>
+  </main>
+
+  <footer class="alt">Parola Güvenliği ve Sızıntı Farkındalık Aracı · Bilgisayar Uygulamaları I</footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/oturum.js"></script>
+  <script src="js/sizinti.js"></script>
+</body>
+</html>

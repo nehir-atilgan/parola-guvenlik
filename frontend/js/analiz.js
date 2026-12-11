@@ -31,6 +31,7 @@ function sonucuGoster(s) {
   $("cubuk-dolgu").className = s.guc_seviyesi;
   document.querySelector(".cubuk").setAttribute("aria-valuenow", s.guc_skoru);
   $("sure").textContent = s.kirilma_suresi;
+  sizintiGoster(s.sizinti);
   $("entropi").textContent = s.entropi_bit;
 
   const siniflar = $("siniflar");
@@ -72,6 +73,28 @@ function sonucuGoster(s) {
   $("sonuc").hidden = false;
 }
 
+// Sızıntı kontrolü sonucu (Hafta 9)
+function sizintiGoster(sizinti) {
+  const kutu = $("sizinti-bilgi");
+  if (!sizinti || sizinti.durum === "yapilmadi") {
+    kutu.hidden = true;
+    return;
+  }
+  if (sizinti.durum === "sizmis") {
+    kutu.className = "mesaj hata";
+    kutu.textContent = `⚠ Bu parola bilinen veri sızıntılarında ${sizinti.sayi.toLocaleString("tr-TR")} kez görülmüş. Kullandığınız her hesapta hemen değiştirin.`;
+  } else if (sizinti.durum === "temiz") {
+    kutu.className = "mesaj basari";
+    kutu.textContent = "✓ Sızıntı kontrolü: bu parola bilinen sızıntılarda bulunamadı.";
+  } else {
+    kutu.className = "mesaj bilgi";
+    kutu.textContent = "Sızıntı kontrolü yapılamadı: " + sizinti.hata + " Analiz sonucu yine de aşağıda.";
+  }
+  kutu.hidden = false;
+}
+
+const SIZINTI = { yapilmadi: "–", temiz: "Temiz", sizmis: "⚠ Sızmış", hata: "Kontrol edilemedi" };
+
 // ------------------------------------------------------------ geçmiş
 
 async function gecmisiYukle() {
@@ -81,7 +104,7 @@ async function gecmisiYukle() {
   if (kayitlar.length === 0) {
     const tr = document.createElement("tr");
     const td = eleman("td", "Henüz kaydedilmiş analiz yok.", "soluk");
-    td.colSpan = 6;
+    td.colSpan = 7;
     tr.appendChild(td);
     govde.appendChild(tr);
   }
@@ -105,6 +128,7 @@ async function gecmisiYukle() {
       eleman("td", SEVIYE[a.guc_seviyesi], "seviye-metin " + a.guc_seviyesi),
       eleman("td", a.uzunluk + " karakter"),
       eleman("td", a.entropi_bit + " bit"),
+      eleman("td", SIZINTI[a.sizinti_durumu] || "–", a.sizinti_durumu === "sizmis" ? "seviye-metin zayif" : ""),
       silTd,
     );
     govde.appendChild(tr);
@@ -130,7 +154,7 @@ form.addEventListener("submit", async (e) => {
   const btn = form.querySelector("button[type=submit]");
   btn.disabled = true;
   try {
-    const sonuc = await api.analiz(girdi.value, kaydet);
+    const sonuc = await api.analiz(girdi.value, kaydet, $("sizinti-kontrol").checked);
     sonucuGoster(sonuc);
     if (sonuc.analiz_id) {
       mesajGoster("Sonuç geçmişinize kaydedildi (parolanın kendisi kaydedilmedi).", "basari");

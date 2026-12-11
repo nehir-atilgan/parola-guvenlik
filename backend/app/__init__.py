@@ -3,6 +3,7 @@ import os
 
 import click
 from flask import Flask, abort, request, send_from_directory
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app import veri
 from app.config import Config
@@ -13,6 +14,10 @@ def create_app(config_class=Config, **ayarlar):
     app = Flask(__name__)
     app.config.from_object(config_class)
     app.config.update(ayarlar)
+    if app.config["PROXY_ARKASINDA"]:
+        # Canlıda (Render) istekler bir vekil sunucudan geçer; gerçek ziyaretçi IP'si
+        # X-Forwarded-For başlığındadır. Hız sınırı doğru IP'yi görsün diye tek vekile güvenilir.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     # Veri katmanı: bağlantı yönetimi + bekleyen migration'ları uygula
     veri.init_app(app)
@@ -27,12 +32,18 @@ def create_app(config_class=Config, **ayarlar):
     # API katmanı
     from app.api.analiz_routes import bp as analiz_bp
     from app.api.kimlik_routes import bp as kimlik_bp
+    from app.api.kisisel_routes import bp as kisisel_bp
     from app.api.rehber_quiz_routes import bp as rehber_quiz_bp
     from app.api.routes import bp as api_bp
+    from app.api.sizinti_routes import bp as sizinti_bp
+    from app.api.skor_rapor_routes import bp as skor_rapor_bp
     app.register_blueprint(api_bp)
+    app.register_blueprint(sizinti_bp)
     app.register_blueprint(kimlik_bp)
     app.register_blueprint(analiz_bp)
     app.register_blueprint(rehber_quiz_bp)
+    app.register_blueprint(kisisel_bp)
+    app.register_blueprint(skor_rapor_bp)
 
     _frontend_sun(app)
 
@@ -92,7 +103,8 @@ def _komutlari_ekle(app):
         for r in con.execute("SELECT surum, dosya, uygulanma_tarihi FROM schema_surumu ORDER BY surum"):
             click.echo(f"  ✔ {r['dosya']}  ({r['uygulanma_tarihi']})")
         for tablo in ("kullanici", "analiz_kaydi", "oneri", "analiz_oneri", "quiz_sonucu", "oturum",
-                      "rehber_konu", "quiz_soru", "quiz_secenek", "quiz_deneme"):
+                      "rehber_konu", "quiz_soru", "quiz_secenek", "quiz_deneme",
+                      "aliskanlik", "kisisel_oneri", "kisisel_oneri_madde", "ai_gunluk", "skor_gecmisi"):
             sayi = con.execute(f"SELECT COUNT(*) FROM {tablo}").fetchone()[0]
             click.echo(f"  {tablo:<17} {sayi:>4} satır")
         con.close()

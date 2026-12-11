@@ -1,5 +1,7 @@
 # Ara Sürüm İlerleme Raporu: v0.8.0 (Vize, Hafta 8)
 
+> Bu belge vize anındaki durumu gösterir ve tarihsel kayıt olarak korunmuştur. Planın sonraki bölümü (Hafta 9–15) tamamlandı: güncel durum için [final_teknik_rapor.md](final_teknik_rapor.md).
+
 **Proje:** P25, Parola Güvenliği ve Sızıntı Farkındalık Aracı
 **Depo:** https://github.com/nehir-atilgan/parola-guvenlik · **Etiket:** `v0.8.0`
 **Canlı sürüm:** bkz. README, "Canlı demo"

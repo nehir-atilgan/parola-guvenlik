@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kişisel Öneriler · Parola Güvenliği</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%94%90%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="atla" href="#ana">İçeriğe geç</a>
+  <header class="ust">
+    <a href="index.html" class="logo">🔐 Parola Güvenliği</a>
+    <nav id="menu" class="menu" aria-label="Ana menü"></nav>
+  </header>
+
+  <main id="ana" class="icerik">
+    <p id="yukleniyor">Yükleniyor…</p>
+    <div id="icerik" hidden>
+      <h1>Kişisel Güvenlik Önerileri</h1>
+      <p class="soluk">Alışkanlıklarınız, kaydettiğiniz analizler ve quiz sonuçlarınız birlikte değerlendirilir.
+        Hangi önerilerin verileceğini kurallar belirler; açıklamalar yapay zekâ ile size göre kişiselleştirilir.</p>
+      <p id="mesaj" class="mesaj" role="alert" hidden></p>
+
+      <div class="kartlar iki ust-bosluksuz">
+        <!-- 1) Alışkanlık formu -->
+        <form id="aliskanlik-formu" class="form" novalidate>
+          <h2 class="form-baslik">1. Alışkanlıklarınız</h2>
+          <fieldset class="secim-grubu">
+            <legend>İki adımlı doğrulama (2FA) hangi hesaplarınızda açık?</legend>
+            <label><input type="radio" name="iki_faktor" value="hepsi"> Önemli hesaplarımın hepsinde</label>
+            <label><input type="radio" name="iki_faktor" value="bazilari"> Yalnızca bazılarında</label>
+            <label><input type="radio" name="iki_faktor" value="hicbiri"> Hiçbirinde</label>
+          </fieldset>
+          <fieldset class="secim-grubu">
+            <legend>Aynı parolayı birden fazla hesapta kullanır mısınız?</legend>
+            <label><input type="radio" name="tekrar_kullanim" value="hic"> Hiç</label>
+            <label><input type="radio" name="tekrar_kullanim" value="bazen"> Bazen</label>
+            <label><input type="radio" name="tekrar_kullanim" value="sik"> Sık sık</label>
+          </fieldset>
+          <fieldset class="secim-grubu">
+            <legend>Parola yöneticisi kullanıyor musunuz?</legend>
+            <label><input type="radio" name="parola_yoneticisi" value="evet"> Evet</label>
+            <label><input type="radio" name="parola_yoneticisi" value="hayir"> Hayır</label>
+          </fieldset>
+          <fieldset class="secim-grubu">
+            <legend>Bir hizmetin sızıntıya uğradığını duyunca parolanızı değiştirir misiniz?</legend>
+            <label><input type="radio" name="sizintida_degistirir" value="evet"> Evet</label>
+            <label><input type="radio" name="sizintida_degistirir" value="hayir"> Hayır</label>
+          </fieldset>
+          <fieldset class="secim-grubu">
+            <legend>Parolalarınızı başkalarıyla (aile, iş arkadaşı) paylaşır mısınız?</legend>
+            <label><input type="radio" name="parola_paylasir" value="evet"> Evet</label>
+            <label><input type="radio" name="parola_paylasir" value="hayir"> Hayır</label>
+          </fieldset>
+          <p id="aliskanlik-tarih" class="soluk kucuk" hidden></p>
+          <button type="submit" class="btn">Alışkanlıklarımı kaydet</button>
+        </form>
+
+        <!-- 2) Öneri -->
+        <section class="kart">
+          <h2>2. Size özel öneriler</h2>
+          <p class="soluk kucuk">Öneri üretirken yapay zekâya yalnızca yuvarlanmış sayılar ve seçimleriniz gönderilir;
+            adınız, e-postanız veya parolalarınız gönderilmez.</p>
+          <button type="button" id="uret" class="btn genis-degil">Kişisel öneri üret</button>
+          <div id="oneri-bos" class="soluk" hidden><p>Henüz kişisel öneri üretilmedi.</p></div>
+          <div id="oneri" hidden aria-live="polite">
+            <p class="oneri-ust"><span id="kaynak" class="rozet"></span> <span id="oneri-tarih" class="soluk kucuk"></span></p>
+            <p id="ozet" class="oneri-ozet"></p>
+            <ol id="maddeler" class="oneriler"></ol>
+            <p id="seffaflik" class="seffaflik"></p>
+          </div>
+        </section>
+      </div>
+
+      <details class="kart gunluk-kutu">
+        <summary>Yapay zekâ kullanım kaydım (şeffaflık)</summary>
+        <p class="soluk kucuk">Her öneri üretiminde yapay zekâya gönderilen istemin birebir kopyası aşağıdadır.</p>
+        <ul id="gunluk" class="gunluk-listesi"></ul>
+      </details>
+    </div>
+  </main>
+
+  <footer class="alt">Parola Güvenliği ve Sızıntı Farkındalık Aracı · Bilgisayar Uygulamaları I</footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/oturum.js"></script>
+  <script src="js/oneri.js"></script>
+</body>
+</html>

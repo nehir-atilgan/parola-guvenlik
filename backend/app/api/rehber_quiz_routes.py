@@ -6,11 +6,17 @@ POST /api/quiz/baslat            🔒 yeni deneme (açık deneme varsa onu dönd
 GET  /api/quiz/<deneme_id>       🔒 açık denemenin soruları veya tamamlanmış denemenin sonucu
 POST /api/quiz/<deneme_id>/gonder 🔒 cevapları gönderir, puanı hesaplar
 GET  /api/quiz/gecmis            🔒 kullanıcının quiz sonuçları
+
+Soru bankası yönetimi — YALNIZCA YÖNETİCİ (kullanıcı 403 alır):
+GET    /api/yonetici/quiz/sorular             tüm sorular (doğru cevaplar dahil)
+POST   /api/yonetici/quiz/sorular             yeni soru ekler
+DELETE /api/yonetici/quiz/sorular/<id>        soruyu kaldırır (kullanılmışsa pasif yapar)
+POST   /api/yonetici/quiz/sorular/<id>/etkinlestir  pasif soruyu geri alır
 """
 from flask import Blueprint, g, jsonify, request
 
-from app.api.yetki import giris_gerekli
-from app.servisler import quiz_servisi
+from app.api.yetki import giris_gerekli, rol_gerekli
+from app.servisler import quiz_servisi, soru_bankasi_servisi
 from app.servisler.quiz_servisi import QuizHatasi
 from app.veri import get_db
 from app.veri.repolar import quiz_repo, rehber_repo
@@ -47,7 +53,8 @@ def rehber_konusu(slug):
         "ilgili_oneriler": [dict(o) for o in rehber_repo.konuya_bagli_oneriler(con, konu["id"])],
         "onceki": dict(onceki) if onceki else None,
         "sonraki": dict(sonraki) if sonraki else None,
-    })
+    }) 
+# Rehber konusunu ve önceki/sonraki komşularını çekip JSON'a çevirir
 
 
 # ------------------------------------------------------------------ quiz
@@ -80,3 +87,35 @@ def quiz_getir(deneme_id):
 def quiz_gonder(deneme_id):
     veri = request.get_json(silent=True) or {}
     return jsonify(quiz_servisi.gonder(get_db(), g.kullanici["id"], deneme_id, veri.get("cevaplar")))
+
+
+# ------------------------------------------------------------------ soru bankası (yalnızca yönetici)
+
+@bp.get("/yonetici/quiz/sorular")
+@rol_gerekli("yonetici")
+def soru_bankasi():
+    con = get_db()
+    return jsonify(
+        sorular=soru_bankasi_servisi.listele(con),
+        konular=[{"id": k["id"], "baslik": k["baslik"], "aktif_soru": k["soru_sayisi"]}
+                 for k in rehber_repo.listele(con)],
+        en_az_aktif=quiz_servisi.SORU_SAYISI,
+    )
+
+
+@bp.post("/yonetici/quiz/sorular")
+@rol_gerekli("yonetici")
+def soru_ekle():
+    return jsonify(soru_bankasi_servisi.ekle(get_db(), request.get_json(silent=True))), 201
+
+
+@bp.delete("/yonetici/quiz/sorular/<int:soru_id>")
+@rol_gerekli("yonetici")
+def soru_kaldir(soru_id):
+    return jsonify(soru_bankasi_servisi.kaldir(get_db(), soru_id))
+
+
+@bp.post("/yonetici/quiz/sorular/<int:soru_id>/etkinlestir")
+@rol_gerekli("yonetici")
+def soru_etkinlestir(soru_id):
+    return jsonify(soru_bankasi_servisi.etkinlestir(get_db(), soru_id))

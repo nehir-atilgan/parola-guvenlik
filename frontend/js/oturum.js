@@ -61,19 +61,32 @@ function menuCiz() {
   const baglanti = (href, metin) => `<a href="${href}">${metin}</a>`;
 
   if (!k) {
-    menu.innerHTML = baglanti("analiz.html", "Parola Analizi") + baglanti("rehber.html", "Rehber") +
-      baglanti("giris.html", "Giriş yap") + baglanti("kayit.html", "Kayıt ol");
+    menu.innerHTML = baglanti("analiz.html", "Parola Analizi") + baglanti("sizinti.html", "Sızıntı Kontrolü") +
+      baglanti("rehber.html", "Rehber") + baglanti("giris.html", "Giriş yap") + baglanti("kayit.html", "Kayıt ol");
+    aktifIsaretle(menu);
     return;
   }
   menu.innerHTML =
-    baglanti("analiz.html", "Parola Analizi") +
+    baglanti("analiz.html", "Analiz") +
+    baglanti("sizinti.html", "Sızıntı") +
     baglanti("rehber.html", "Rehber") +
     baglanti("quiz.html", "Quiz") +
+    baglanti("oneri.html", "Öneriler") +
+    baglanti("rapor.html", "Raporum") +
     baglanti("panel.html", "Panelim") +
     (k.rol === "yonetici" ? baglanti("yonetici.html", "Yönetici") : "") +
     `<span class="kim"></span><button type="button" id="cikis-btn" class="metin-btn">Çıkış</button>`;
   menu.querySelector(".kim").textContent = k.ad_soyad;
   document.getElementById("cikis-btn").addEventListener("click", oturum.cikisYap);
+  aktifIsaretle(menu);
+}
+
+// Bulunulan sayfanın bağlantısını işaretler (ekran okuyucular için aria-current).
+function aktifIsaretle(menu) {
+  const sayfa = location.pathname.split("/").pop() || "index.html";
+  menu.querySelectorAll("a").forEach((a) => {
+    if (a.getAttribute("href") === sayfa) a.setAttribute("aria-current", "page");
+  });
 }
 
 document.addEventListener("DOMContentLoaded", menuCiz);
