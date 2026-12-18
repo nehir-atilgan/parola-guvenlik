@@ -260,6 +260,33 @@ def analiz_et(parola, ad_soyad=None, eposta=None):
     }
 
 
+# ----------------------------------------------------------------- sızıntı kuralı (Hafta 9)
+
+SIZINTI_UST_SINIR = 10
+
+
+def sizinti_kuralini_uygula(sonuc, sizinti_sayisi):
+    """Sızıntı kontrolü sonucunu analiz sonucuna işler (sonuç sözlüğünü yerinde günceller).
+
+    İş kuralı: bilinen sızıntılarda görülmüş bir parola, ne kadar uzun ve karmaşık olursa olsun
+    güvenli değildir; saldırganlar sızıntı listelerini ilk önce dener. Bu yüzden:
+      - skor en fazla 10 olur (her zaman "zayıf"),
+      - tahmini kırılma süresi "anında" olur,
+      - "sizinti" bulgusu eklenir ve SIZINTI_DEGISTIR önerisi ilk sıraya çıkar.
+    """
+    if not isinstance(sizinti_sayisi, int) or sizinti_sayisi < 0:
+        raise AnalizHatasi("Geçersiz sızıntı sayısı.")
+    sonuc["sizinti_sayisi"] = sizinti_sayisi
+    if sizinti_sayisi == 0:
+        return sonuc
+    sonuc["bulgular"] = sorted(set(sonuc["bulgular"]) | {"sizinti"})
+    sonuc["guc_skoru"] = min(sonuc["guc_skoru"], SIZINTI_UST_SINIR)
+    sonuc["guc_seviyesi"] = seviye_belirle(sonuc["guc_skoru"])
+    sonuc["kirilma_suresi"] = "anında"
+    sonuc["kurallar"].append(f"Bilinen veri sızıntılarında görülmüş: skor en fazla {SIZINTI_UST_SINIR}.")
+    return sonuc
+
+
 # ----------------------------------------------------------------- öneri kuralları
 
 def oneri_kodlari_sec(olcum, en_fazla=5):

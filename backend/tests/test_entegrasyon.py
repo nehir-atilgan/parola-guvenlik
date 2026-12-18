@@ -60,7 +60,7 @@ def test_frontend_ayni_adresten_sunulur(istemci):
     assert ana.status_code == 200 and "<title>Parola Güvenliği</title>" in ana.get_data(as_text=True)
     for yol in ("/quiz.html", "/rehber.html", "/js/config.js", "/css/stil.css"):
         assert istemci.get(yol).status_code == 200, yol
-    assert istemci.get("/api/saglik").get_json()["surum"] == "0.8.0"
+    assert istemci.get("/api/saglik").get_json()["surum"] == "1.0.0"
 
 
 def test_frontend_klasoru_disina_cikilamaz(istemci):

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Güvenlik Raporum · Parola Güvenliği</title>
+  <link rel="stylesheet" href="css/stil.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%94%90%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="atla" href="#ana">İçeriğe geç</a>
+  <header class="ust">
+    <a href="index.html" class="logo">🔐 Parola Güvenliği</a>
+    <nav id="menu" class="menu" aria-label="Ana menü"></nav>
+  </header>
+
+  <main id="ana" class="icerik">
+    <p id="yukleniyor">Rapor hazırlanıyor…</p>
+    <p id="mesaj" class="mesaj hata" role="alert" hidden></p>
+
+    <div id="icerik" hidden>
+      <div class="rapor-ust">
+        <div>
+          <h1>Farkındalık Raporum</h1>
+          <p class="soluk kucuk"><span id="kim"></span> · Oluşturulma: <span id="tarih"></span></p>
+        </div>
+        <div class="disari-aktar yazdirma-yok">
+          <button type="button" class="metin-btn" data-bicim="csv">⬇ CSV (Excel)</button>
+          <button type="button" class="metin-btn" data-bicim="json">⬇ JSON</button>
+          <button type="button" class="metin-btn" id="yazdir">🖨 Yazdır / PDF</button>
+        </div>
+      </div>
+
+      <!-- Bildirimler -->
+      <ul id="bildirimler" class="bildirimler" aria-label="Bildirimler"></ul>
+
+      <!-- 1) Güvenlik skoru -->
+      <section class="kart skor-bolum">
+        <h2>Kişisel Güvenlik Skoru</h2>
+        <div class="skor-izgara">
+          <div class="gosterge-kutu">
+            <svg id="gosterge" viewBox="0 0 200 120" role="img" aria-labelledby="gosterge-metin"></svg>
+            <p id="gosterge-metin" class="gosterge-metin"></p>
+          </div>
+          <div>
+            <ul id="bilesenler" class="bilesenler"></ul>
+            <ul id="skor-kurallar" class="liste kucuk"></ul>
+          </div>
+        </div>
+        <h3 class="alt-baslik">Skor geçmişi</h3>
+        <div id="trend" class="trend" role="img" aria-label="Son günlerin güvenlik skoru grafiği"></div>
+        <p class="soluk kucuk">Skor her gün en fazla bir kez kaydedilir. Bileşen ağırlıkları: parola gücü %35, alışkanlıklar %25, sızıntı %20, farkındalık %20.</p>
+      </section>
+
+      <!-- 2) Metrikler -->
+      <div class="kartlar uc">
+        <article class="kart"><p class="soluk kucuk">Kaydedilen analiz</p><p id="m-sayi" class="orta-sayi"></p></article>
+        <article class="kart"><p class="soluk kucuk">Ortalama güç skoru</p><p id="m-ort" class="orta-sayi"></p><p id="m-aralik" class="soluk kucuk"></p></article>
+        <article class="kart"><p class="soluk kucuk">Sızıntı kontrolü</p><p id="m-sizinti" class="orta-sayi"></p><p id="m-sizinti-not" class="soluk kucuk"></p></article>
+        <article class="kart"><p class="soluk kucuk">Quiz</p><p id="m-quiz" class="orta-sayi"></p><p id="m-quiz-not" class="soluk kucuk"></p></article>
+      </div>
+
+      <div class="kartlar iki">
+        <article class="kart">
+          <h2>Parola seviyesi dağılımı</h2>
+          <div id="dagilim" class="yatay-cubuklar"></div>
+          <h3 class="alt-baslik">Karakter türü kullanımı</h3>
+          <div id="karakter" class="yatay-cubuklar"></div>
+        </article>
+        <article class="kart">
+          <h2>Quiz: konu bazında başarı</h2>
+          <div id="konular" class="yatay-cubuklar"></div>
+          <p id="konular-bos" class="soluk" hidden>Henüz quiz çözülmedi. <a href="quiz.html">Quiz çöz →</a></p>
+        </article>
+      </div>
+
+      <article class="kart aylik-kart">
+        <h2>Aylık analiz trendi</h2>
+        <div id="aylik" class="sutunlar"></div>
+        <p id="aylik-bos" class="soluk" hidden>Henüz kaydedilmiş analiz yok. <a href="analiz.html">Analiz yap →</a></p>
+      </article>
+
+      <!-- 3) Öneriler -->
+      <section class="kart">
+        <h2>Öneri listesi</h2>
+        <p class="soluk kucuk" id="oneri-kaynak"></p>
+        <p id="oneri-ozet"></p>
+        <ol id="oneriler" class="oneriler"></ol>
+        <p class="yazdirma-yok"><a href="oneri.html">Kişisel önerilerimi güncelle →</a></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="alt">Parola Güvenliği ve Sızıntı Farkındalık Aracı · Bilgisayar Uygulamaları I</footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/oturum.js"></script>
+  <script src="js/grafik.js"></script>
+  <script src="js/rapor.js"></script>
+</body>
+</html>

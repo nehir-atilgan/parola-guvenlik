@@ -1,6 +1,7 @@
 """Parola Gücü Analizi uç noktaları (Hafta 6).
 
-POST   /api/analiz             herkes analiz yapabilir; giriş yapan kullanıcı "kaydet" diyebilir
+POST   /api/analiz             herkes analiz yapabilir; giriş yapan kullanıcı "kaydet" diyebilir;
+                               "sizinti_kontrol": true ile HIBP sızıntı kontrolü de yapılır (Hafta 9)
 GET    /api/analizler          🔒 kendi analiz geçmişi
 GET    /api/analizler/<id>     🔒 yalnızca kendi kaydı (başkasınınki için 404)
 DELETE /api/analizler/<id>     🔒 yalnızca kendi kaydı
@@ -11,8 +12,10 @@ veritabanına hiçbir zaman yazılmaz.
 from flask import Blueprint, g, jsonify, request
 
 from app.api.yetki import giris_gerekli, istek_kullanicisi
-from app.servisler import parola_analiz
+from app.api.sizinti_routes import hiz_sinirini_kontrol_et
+from app.servisler import parola_analiz, sizinti_kontrol
 from app.servisler.parola_analiz import AnalizHatasi
+from app.servisler.sizinti_kontrol import SizintiHatasi
 from app.veri import get_db
 from app.veri.repolar import analiz_repo, oneri_repo
 
@@ -39,14 +42,28 @@ def _kayit_json(a):
         "guc_skoru": a["guc_skoru"], "guc_seviyesi": a["guc_seviyesi"], "entropi_bit": a["entropi_bit"],
         "buyuk_harf": bool(a["buyuk_harf"]), "kucuk_harf": bool(a["kucuk_harf"]),
         "rakam": bool(a["rakam"]), "ozel_karakter": bool(a["ozel_karakter"]),
-        "sizinti_sayisi": a["sizinti_sayisi"],
+        "sizinti_sayisi": a["sizinti_sayisi"], "sizinti_durumu": a["sizinti_durumu"],
     }
+
+
+def _sizinti_kontrolu(parola, sonuc):
+    """Sızıntı kontrolünü yapar ve sonuca işler. Servis çalışmazsa analiz YİNE döner:
+    sızıntı bölümü "hata" durumunda olur ve kullanıcıya nedeni gösterilir (zarif bozulma)."""
+    if not hiz_sinirini_kontrol_et():
+        return {"durum": "hata", "hata": "Çok fazla sorgu yaptınız. Bir dakika sonra tekrar deneyin."}
+    try:
+        sayi = sizinti_kontrol.parola_sizinti_sayisi(parola)
+    except SizintiHatasi as hata:
+        return {"durum": "hata", "hata": hata.mesaj}
+    parola_analiz.sizinti_kuralini_uygula(sonuc, sayi)
+    return {"durum": "sizmis" if sayi else "temiz", "sayi": sayi}
 
 
 @bp.post("/analiz")
 def analiz():
     veri = request.get_json(silent=True) or {}
     kaydet = veri.get("kaydet") is True
+    sizinti_iste = veri.get("sizinti_kontrol") is True
 
     kullanici = istek_kullanicisi()
     if kaydet and kullanici is None:
@@ -58,6 +75,8 @@ def analiz():
         ad_soyad=kullanici["ad_soyad"] if kullanici else None,
         eposta=kullanici["eposta"] if kullanici else None,
     )
+    sonuc["sizinti"] = _sizinti_kontrolu(veri["parola"], sonuc) if sizinti_iste else {"durum": "yapilmadi"}
+    sonuc["sizinti_durumu"] = sonuc["sizinti"]["durum"]
     kodlar = parola_analiz.oneri_kodlari_sec(sonuc)
     sonuc["oneriler"] = _oneri_detaylari(con, kodlar)
 

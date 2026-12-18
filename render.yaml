@@ -19,3 +19,10 @@ services:
         generateValue: true
       - key: ORNEK_VERI
         value: "1"
+      # Hafta 9: Render bir vekil sunucunun arkasında; gerçek ziyaretçi IP'si (hız sınırı için)
+      - key: PROXY_ARKASINDA
+        value: "1"
+      # Hafta 10: yapay zekâ anahtarı DEPOYA YAZILMAZ; Render panelinden (Environment) elle girilir.
+      # Girilmezse öneriler kural tabanlı üretilir.
+      - key: LLM_API_KEY
+        sync: false

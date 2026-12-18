@@ -35,9 +35,36 @@ const api = {
   ben: () => api.istek("/ben"),
 
   // Parola Gücü Analizi
-  analiz: (parola, kaydet = false) => api.istek("/analiz", { yontem: "POST", govde: { parola, kaydet } }),
+  analiz: (parola, kaydet = false, sizinti_kontrol = false) =>
+    api.istek("/analiz", { yontem: "POST", govde: { parola, kaydet, sizinti_kontrol } }),
   analizlerim: () => api.istek("/analizler"),
   analizSil: (id) => api.istek(`/analizler/${id}`, { yontem: "DELETE" }),
+
+  // Sızıntı Kontrolü (Hafta 9): yalnızca SHA-1 özetinin ilk 5 karakteri gönderilir
+  sizintiOnek: (onek) => api.istek("/sizinti/" + encodeURIComponent(onek)),
+
+  // Kişisel Güvenlik Önerisi (Hafta 10)
+  aliskanlik: () => api.istek("/aliskanlik"),
+  aliskanlikKaydet: (veri) => api.istek("/aliskanlik", { yontem: "PUT", govde: veri }),
+  kisiselOneri: () => api.istek("/oneri/kisisel"),
+  kisiselOneriUret: () => api.istek("/oneri/kisisel", { yontem: "POST" }),
+
+  // Kişisel Güvenlik Skoru (Hafta 11) ve Farkındalık Raporu (Hafta 12)
+  skor: () => api.istek("/skor"),
+  skorGecmisi: () => api.istek("/skor/gecmis"),
+  rapor: () => api.istek("/rapor"),
+  bildirimler: () => api.istek("/bildirimler"),
+  disariAktarAdresi: (bicim) => API_URL + "/rapor/disari-aktar?bicim=" + encodeURIComponent(bicim),
+  async disariAktar(bicim) {
+    // Dosya indirme de token ister; bu yüzden fetch ile alınıp tarayıcıda indirilir.
+    const yanit = await fetch(api.disariAktarAdresi(bicim), { headers: { Authorization: "Bearer " + oturum.token() } });
+    if (!yanit.ok) {
+      const veri = await yanit.json().catch(() => ({}));
+      throw new ApiHatasi(veri.hata || "Sunucu hatası: " + yanit.status, yanit.status);
+    }
+    const dosyaAdi = (yanit.headers.get("Content-Disposition") || "").match(/filename="?([^"]+)"?/);
+    return { blob: await yanit.blob(), ad: dosyaAdi ? dosyaAdi[1] : "farkindalik-raporu." + bicim };
+  },
 
   // Farkındalık Rehberi ve Quiz
   rehber: () => api.istek("/rehber"),
@@ -50,4 +77,10 @@ const api = {
   // Yönetici
   kullanicilar: () => api.istek("/yonetici/kullanicilar"),
   rolDegistir: (id, rol) => api.istek(`/yonetici/kullanicilar/${id}/rol`, { yontem: "PATCH", govde: { rol } }),
+
+  // Yönetici: quiz soru bankası (kullanıcı rolü bu uç noktalardan 403 alır)
+  soruBankasi: () => api.istek("/yonetici/quiz/sorular"),
+  soruEkle: (soru) => api.istek("/yonetici/quiz/sorular", { yontem: "POST", govde: soru }),
+  soruKaldir: (id) => api.istek(`/yonetici/quiz/sorular/${id}`, { yontem: "DELETE" }),
+  soruEtkinlestir: (id) => api.istek(`/yonetici/quiz/sorular/${id}/etkinlestir`, { yontem: "POST" }),
 };
